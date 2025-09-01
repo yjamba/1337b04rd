@@ -1,37 +1,37 @@
 package domain
 
 import (
-	"1337B04RD/internal/adapters/outbound/db/postgres"
 	"1337B04RD/internal/domain/model"
+	"1337B04RD/internal/ports/inbound"
+	"1337B04RD/internal/ports/outbound"
 	"1337B04RD/pkg/logger"
 	"context"
 )
 
 type PostService struct {
-	repo *postgres.PostgresPostRepository
+	repo outbound.PostRepository
 }
 
-func NewPostService(repo *postgres.PostgresPostRepository) *PostService {
+func NewPostService(repo outbound.PostRepository) inbound.PostService {
 	return &PostService{repo: repo}
 }
 
-func (h *PostService) CreatePost(id, title, content string, ctx context.Context) (model.Post, error) {
-	post := model.Post{
-		ID:      id,
-		Title:   title,
-		Content: content,
-	}
+func (h *PostService) Create(ctx context.Context, post model.Post) error {
 	if err := h.repo.Create(ctx, post); err != nil {
-		logger.Error("Елки палки")
+		logger.Error("Failed to created post", err)
+		return err
+	}
+	return nil 
+}
+
+func (h *PostService) Delete(ctx context.Context, id int) error {
+	return h.repo.Delete(ctx, id)
+}
+
+func (h *PostService) GetByID(ctx context.Context, id int) (model.Post, error) {
+	post, err := h.repo.GetByID(ctx, id)
+	if err != nil {
+		return model.Post{}, err
 	}
 	return post, nil
-}
-
-func (h *PostService) DeletePost(id string, ctx context.Context) error {
-	return nil
-}
-
-func (h *PostService) GetPost(id string, ctx context.Context) (model.Post, error) {
-	return model.Post{}, nil
-
 }

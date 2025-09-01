@@ -7,8 +7,6 @@ import (
 
 type PostRepository interface {
 	Create(ctx context.Context, post model.Post) error
-	// GetByID(ctx context.Context, ) error
-	// Update(ctx context.Context, ) error
-	// Delete(ctx context.Context, ) error
-	// List(ctx context.Context, ) error
+	GetByID(ctx context.Context, id int) (model.Post, error)
+	Delete(ctx context.Context, id int) error
 }

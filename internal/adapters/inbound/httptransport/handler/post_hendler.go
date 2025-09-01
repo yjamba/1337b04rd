@@ -6,10 +6,10 @@ import (
 )
 
 type PostHandler struct {
-	service inbound.APIPorts
+	service inbound.PostService
 }
 
-func NewPostHandler(service inbound.APIPorts) *PostHandler {
+func NewPostHandler(service inbound.PostService) *PostHandler {
 	return &PostHandler{service: service}
 }
 
@@ -20,5 +20,5 @@ func (p *PostHandler) GetPost(w http.ResponseWriter, r *http.Request) {
 
 }
 func (p *PostHandler) DeletePost(w http.ResponseWriter, r *http.Request) {
- 
+
 }

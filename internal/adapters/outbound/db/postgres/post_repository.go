@@ -18,3 +18,12 @@ func NewPostgresPostRepo(pool *pgxpool.Pool) *PostgresPostRepository {
 func (p *PostgresPostRepository) Create(ctx context.Context, post model.Post) error {
 	return nil
 }
+
+func (r *PostgresPostRepository) Delete(ctx context.Context, id int) error {
+	query := `DELETE FROM posts WHERE id = $1`
+	_, err := r.pool.Exec(ctx, query, id)
+	return err
+}
+func (r *PostgresPostRepository) GetByID(ctx context.Context, id int) (model.Post, error) {
+	return model.Post{}, nil
+}
