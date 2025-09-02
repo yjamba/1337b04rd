@@ -38,6 +38,24 @@ func main() {
 	postRepo := postgres.NewPostgresPostRepo(pool)
 	postService := domain.NewPostService(postRepo)
 	postHandler := handler.NewPostHandler(postService)
+	commentRepo := postgres.PostgresCommentRepository(pool)
+	commentService := domain.NewCommentService(commentRepo)
+	commentHandler := handler.NewCommentHandler(commentService)
+	userRepo := postgres.PostgresUserRepo(pool)
+	userService := domain.NewUserService(userRepo)
+	userHandler := handler.NewUserHandler(userService)	
+
+	mux := http.NewServeMux()
+	mux.HandleFunc("/posts", postHandler.GetPost)
+	mux.HandleFunc("/posts/create", postHandler.CreatePost)
+
+	mux.HandleFunc("/comments", commentHandler.ListComment)
+	mux.HandleFunc("/comments/create", commentHandler.AddComment)
+
+	mux.HandleFunc("/users", userHandler.)
+	mux.HandleFunc("/users/create", userHandler.)
+
+	srv := httptransport.NewServer(cfg.Port, mux)
 
 	go func() {
 		sigch := make(chan os.Signal, 1)
@@ -47,11 +65,6 @@ func main() {
 		cancel()
 	}()
 
-	mux := http.NewServeMux()
-	mux.HandleFunc("/posts", postHandler.GetPost)
-	mux.HandleFunc("/posts/create", postHandler.CreatePost)
-
-	srv := httptransport.NewServer(cfg.Port, mux)
 	if err := srv.Start(ctx); err != nil {
 		logger.Error(err.Error())
 	}

@@ -8,26 +8,28 @@ import (
 )
 
 type Server struct {
-	port    int
-	handler http.Handler
+	port       int
+	handler    http.Handler
+	httpServer *http.Server
 }
 
 func NewServer(port int, handler http.Handler) *Server {
 	return &Server{port: port, handler: handler}
 }
 
-func (s *Server) Start(ctx context.Context) error {
-	srv := &http.Server{
+func (s *Server) Start() error {
+	s.httpServer = &http.Server{
 		Addr:    fmt.Sprintf(":%d", s.port),
 		Handler: s.handler,
 	}
+	return s.httpServer.ListenAndServe()
+}
 
-	go func() {
-		<-ctx.Done()
-		shutdownCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-		defer cancel()
-		srv.Shutdown(shutdownCtx)
-	}()
-
-	return srv.ListenAndServe()
+func (s *Server) Shutdown(timeout time.Duration) error {
+	if s.httpServer == nil {
+		return nil
+	}
+	shutdownCtx, cancel := context.WithTimeout(context.Background(), timeout)
+	defer cancel()
+	return s.httpServer.Shutdown(shutdownCtx)
 }
