@@ -25,3 +25,13 @@ func (r *PostgresUserRepo) Create(ctx context.Context, user model.User, password
 	err := row.Scan(&user.ID, &user.CreatedAt)
 	return err
 }
+
+func (r *PostgresUserRepo) GetByID(ctx context.Context, id int) (model.User, error) {
+	var u model.User
+	query := `SELECT id, username, email, created_at FROM users WHERE id=$1`
+	err := r.pool.QueryRow(ctx, query, id).Scan(&u.ID, &u.Name, &u.Email, &u.CreatedAt)
+	if err != nil {
+		return model.User{}, err
+	}
+	return u, nil
+}
