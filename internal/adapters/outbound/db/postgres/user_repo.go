@@ -3,6 +3,7 @@ package postgres
 import (
 	"1337B04RD/internal/domain/model"
 	"context"
+	"errors"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -34,4 +35,15 @@ func (r *PostgresUserRepo) GetByID(ctx context.Context, id int) (model.User, err
 		return model.User{}, err
 	}
 	return u, nil
+}
+
+func (r *PostgresUserRepo) Delete(ctx context.Context, id int) error {
+	cmd, err := r.pool.Exec(ctx, `DELETE FROM users WHERE id=$1`, id)
+	if err != nil {
+		return err
+	}
+	if cmd.RowsAffected() == 0 {
+		return errors.New("user not found")
+	}
+	return nil
 }
