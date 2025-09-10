@@ -1,5 +1,5 @@
 # 1. Этап сборки
-FROM golang:1.22 AS builder
+FROM golang:1.23 AS builder
 
 WORKDIR /app
 
@@ -7,19 +7,25 @@ WORKDIR /app
 COPY go.mod go.sum ./
 RUN go mod download
 
-# Копируем весь проект
+# Копируем весь проект (но без лишних файлов — см. .dockerignore)
 COPY . .
 
 # Сборка бинарника
 RUN CGO_ENABLED=0 GOOS=linux go build -o app ./cmd
 
-# 2. Этап запуска (минимальный образ)
+# 2. Этап запуска
 FROM alpine:3.20
 
 WORKDIR /root/
 
-# Копируем бинарник из builder
+# Копируем бинарник
 COPY --from=builder /app/app .
+
+# Копируем шаблоны (если есть)
+COPY --from=builder /app/templates ./templates
+
+# Копируем статические файлы (если есть)
+COPY --from=builder /app/static ./static
 
 # Добавляем сертификаты для HTTPS-запросов
 RUN apk --no-cache add ca-certificates

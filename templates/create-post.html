@@ -3,72 +3,158 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Create Post</title>
-    <style>
-        body {
-            font-family: Arial, sans-serif;
-            margin: 0;
-            padding: 0;
-            background-color: #E6E9F5;
-        }
-
-        header {
-            text-align: center;
-        }
-
-        main {
-            display: flex;
-            justify-content: center;
-        }
-    </style>
+    <title>Create New Thread - 1337B04RD</title>
+    <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
-<header>
-    <h1>Create a New Post</h1>
+    <header>
+        <h1>1337B04RD</h1>
+        <nav>
+            <a href="/catalog" class="btn">← Back to Catalog</a>
+            <a href="/archive" class="btn">Archive</a>
+        </nav>
+    </header>
 
-    <nav>
-        <!-- Navigation links -->
-        [<a href="catalog.html">Catalog</a>] |
-        [<a href="archive.html">Archive</a>]
-    </nav>
-    <br>
-</header>
-<main>
-    <form action="/submit-post" method="POST" enctype="multipart/form-data">
-        <table class="postForm">
-            <tbody>
-            <tr>
-                <td>Name</td>
-                <td>
-                    <input name="name" type="text" placeholder="Anonymous">
-                </td>
-            </tr>
-            <tr>
-                <td>Subject</td>
-                <td>
-                    <input name="subject" type="text">
-                </td>
-            </tr>
-            <tr>
-                <td>Comment</td>
-                <td>
-                    <textarea name="comment" cols="48" rows="4" placeholder="Write your post here..."></textarea>
-                </td>
-            </tr>
-            <tr>
-                <td>File</td>
-                <td>
-                    <input name="file" type="file">
-                </td>
-            </tr>
-            <tr>
-                <td colspan="2">
-                    <input type="submit" value="Post">
-                </td>
-            </tr>
-            </tbody>
-        </table>
-    </form>
-</main>
+    <main class="create-post">
+        <div class="form-container">
+            <h2>Create New Thread</h2>
+            
+            <form action="/submit-post" method="POST" enctype="multipart/form-data" class="post-form">
+                <div class="form-group">
+                    <label for="name">Name (optional):</label>
+                    <input type="text" id="name" name="name" placeholder="Anonymous" maxlength="50">
+                    <small>Leave empty to use a random Rick & Morty character name</small>
+                </div>
+
+                <div class="form-group">
+                    <label for="subject">Subject:</label>
+                    <input type="text" id="subject" name="subject" placeholder="Thread subject" required maxlength="100">
+                </div>
+
+                <div class="form-group">
+                    <label for="comment">Message:</label>
+                    <textarea id="comment" name="comment" placeholder="Your message..." required maxlength="2000" rows="6"></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label for="file">Image (optional):</label>
+                    <input type="file" id="file" name="file" accept="image/*">
+                    <small>Supported formats: JPG, PNG, GIF. Max size: 10MB</small>
+                </div>
+
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-primary">Create Thread</button>
+                    <button type="reset" class="btn btn-secondary">Clear Form</button>
+                </div>
+            </form>
+
+            <div class="avatar-preview" id="avatarPreview" style="display: none;">
+                <h3>Your Avatar Preview</h3>
+                <div class="avatar-display">
+                    <img id="previewAvatar" src="" alt="Your avatar">
+                    <p id="previewName"></p>
+                    <button type="button" class="btn btn-small" onclick="getNewAvatar()">Get Different Avatar</button>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        // Get and display random avatar on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            getRandomAvatar();
+        });
+
+        function getRandomAvatar() {
+            fetch('/api/avatar/random')
+                .then(response => response.json())
+                .then(data => {
+                    if (data && data.url) {
+                        document.getElementById('previewAvatar').src = data.url;
+                        document.getElementById('previewName').textContent = data.name;
+                        document.getElementById('avatarPreview').style.display = 'block';
+                        
+                        // If name field is empty, suggest the API name
+                        const nameInput = document.getElementById('name');
+                        if (!nameInput.value) {
+                            nameInput.placeholder = data.name;
+                        }
+                    }
+                })
+                .catch(error => {
+                    console.error('Error fetching avatar:', error);
+                });
+        }
+
+        function getNewAvatar() {
+            getRandomAvatar();
+        }
+
+        // File upload preview
+        document.getElementById('file').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (file) {
+                // Check file size (10MB limit)
+                if (file.size > 10 * 1024 * 1024) {
+                    alert('File size must be less than 10MB');
+                    this.value = '';
+                    return;
+                }
+
+                // Preview image
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    // Remove existing preview if any
+                    const existingPreview = document.querySelector('.image-preview');
+                    if (existingPreview) {
+                        existingPreview.remove();
+                    }
+
+                    // Create preview
+                    const preview = document.createElement('div');
+                    preview.className = 'image-preview';
+                    preview.innerHTML = `
+                        <img src="${e.target.result}" alt="Image preview">
+                        <button type="button" onclick="removeImagePreview()" class="btn-small">Remove</button>
+                    `;
+                    
+                    document.querySelector('.form-group:has(input[type="file"])').appendChild(preview);
+                };
+                reader.readAsDataURL(file);
+            }
+        });
+
+        function removeImagePreview() {
+            document.getElementById('file').value = '';
+            const preview = document.querySelector('.image-preview');
+            if (preview) {
+                preview.remove();
+            }
+        }
+
+        // Form validation
+        document.querySelector('.post-form').addEventListener('submit', function(e) {
+            const subject = document.getElementById('subject').value.trim();
+            const comment = document.getElementById('comment').value.trim();
+
+            if (!subject || !comment) {
+                e.preventDefault();
+                alert('Subject and message are required!');
+                return;
+            }
+
+            if (subject.length > 100) {
+                e.preventDefault();
+                alert('Subject must be 100 characters or less!');
+                return;
+            }
+
+            if (comment.length > 2000) {
+                e.preventDefault();
+                alert('Message must be 2000 characters or less!');
+                return;
+            }
+        });
+    </script>
 </body>
 </html>

@@ -1,13 +1,121 @@
-<!-- templates/error.html -->
+
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-    <title>Error {{.Code}}</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Error {{.Code}} - 1337B04RD</title>
+    <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
-<h1>Error {{.Code}} - {{.Message}}</h1>
-<p>Sorry, an error has occurred.</p>
-<a href="javascript:history.back()">Go Back</a> |
-<a href="/">Return to Home Page</a>
+    <header>
+        <h1>1337B04RD</h1>
+    </header>
+
+    <main class="error-page">
+        <div class="error-container">
+            <div class="error-code">
+                <h2>{{.Code}}</h2>
+            </div>
+            
+            <div class="error-message">
+                <h3>Oops! Something went wrong</h3>
+                <p>{{.Message}}</p>
+            </div>
+
+            <div class="error-ascii">
+                <pre>
+    ╱|、
+  (˚ˎ 。7  
+   |、˜〵          
+  じしˍ,)ノ
+                </pre>
+                <p>Even Rick would be confused by this error...</p>
+            </div>
+
+            <div class="error-actions">
+                <button onclick="history.back()" class="btn">← Go Back</button>
+                <a href="/catalog" class="btn btn-primary">Home</a>
+                <a href="/posts/new" class="btn">New Thread</a>
+            </div>
+
+            {{if eq .Code 404}}
+            <div class="error-details">
+                <h4>This might have happened because:</h4>
+                <ul>
+                    <li>The thread was deleted or archived</li>
+                    <li>You typed the wrong URL</li>
+                    <li>The page never existed</li>
+                    <li>Rick broke the multiverse again</li>
+                </ul>
+            </div>
+            {{else if eq .Code 500}}
+            <div class="error-details">
+                <h4>Server Error</h4>
+                <p>Our servers are having trouble. This has been logged and we're working on it.</p>
+                <p>Try refreshing the page or come back later.</p>
+            </div>
+            {{else if eq .Code 403}}
+            <div class="error-details">
+                <h4>Access Denied</h4>
+                <p>You don't have permission to access this resource.</p>
+                <p>Make sure you have the right cookies/session.</p>
+            </div>
+            {{else}}
+            <div class="error-details">
+                <h4>Unexpected Error</h4>
+                <p>Something unexpected happened. Please try again.</p>
+            </div>
+            {{end}}
+
+            <div class="debug-info" style="display: none;">
+                <h4>Debug Info (for developers)</h4>
+                <p><strong>Error Code:</strong> {{.Code}}</p>
+                <p><strong>Message:</strong> {{.Message}}</p>
+                <p><strong>Timestamp:</strong> <span id="timestamp"></span></p>
+                <p><strong>User Agent:</strong> <span id="userAgent"></span></p>
+            </div>
+
+            <div class="toggle-debug">
+                <button onclick="toggleDebug()" class="btn-small">Toggle Debug Info</button>
+            </div>
+        </div>
+    </main>
+
+    <footer>
+        <p>1337B04RD - Anonymous Imageboard | <a href="/catalog">Return Home</a></p>
+    </footer>
+
+    <script>
+        function toggleDebug() {
+            const debugInfo = document.querySelector('.debug-info');
+            if (debugInfo.style.display === 'none') {
+                debugInfo.style.display = 'block';
+                document.getElementById('timestamp').textContent = new Date().toLocaleString();
+                document.getElementById('userAgent').textContent = navigator.userAgent;
+            } else {
+                debugInfo.style.display = 'none';
+            }
+        }
+    
+        document.addEventListener('DOMContentLoaded', function() {
+            const errorCode = Number("{{.Code}}") || 0;
+            if (errorCode < 500) {
+                setTimeout(function() {
+                    const container = document.querySelector('.error-container');
+                    container.style.opacity = '0.7';
+                }, 10000);
+            }
+    
+            const codeElement = document.querySelector('.error-code h2');
+            if (codeElement) {
+                codeElement.addEventListener('click', function() {
+                    this.style.transform = 'rotate(360deg)';
+                    this.style.transition = 'transform 0.5s';
+                    setTimeout(() => { this.style.transform = 'none'; }, 500);
+                });
+            }
+        });
+    </script>
 </body>
 </html>

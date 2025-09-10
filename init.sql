@@ -1,43 +1,45 @@
--- db/migrations/init.sql
--- Полная схема для 1337B04RD
+-- На время разработки очищаем БД с учётом зависимостей
+DROP TABLE IF EXISTS comment_likes CASCADE;
+DROP TABLE IF EXISTS post_likes CASCADE;
+DROP TABLE IF EXISTS comments CASCADE;
+DROP TABLE IF EXISTS posts CASCADE;
+DROP TABLE IF EXISTS sessions CASCADE;
+DROP TYPE IF EXISTS user_role CASCADE;
 
--- На время разработки очищаем БД
-DROP TABLE IF EXISTS comment_likes;
-DROP TABLE IF EXISTS post_likes;
-DROP TABLE IF EXISTS comments;
-DROP TABLE IF EXISTS posts;
-DROP TABLE IF EXISTS users;
-DROP TYPE IF EXISTS user_role;
+-- Подключаем расширение для генерации UUID
+CREATE EXTENSION IF NOT EXISTS "pgcrypto";
 
 -- Роли пользователей
 CREATE TYPE user_role AS ENUM ('user', 'moderator', 'admin');
 
--- Пользователи
-CREATE TABLE users (
-    id SERIAL PRIMARY KEY,
-    username VARCHAR(50) NOT NULL UNIQUE,
-    password_hash TEXT NOT NULL,
-    email VARCHAR(100) UNIQUE,
+-- Сессии пользователей
+CREATE TABLE sessions (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(), -- Вот это важно!
+    username VARCHAR(50) NOT NULL,
+    avatar_url TEXT NOT NULL,
     role user_role DEFAULT 'user',
     created_at TIMESTAMP DEFAULT NOW(),
-    updated_at TIMESTAMP DEFAULT NOW()
+    expires_at TIMESTAMP NOT NULL
 );
 
 -- Посты
 CREATE TABLE posts (
-    id SERIAL PRIMARY KEY,
-    user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    session_id UUID NOT NULL REFERENCES sessions(id) ON DELETE CASCADE,
     title TEXT NOT NULL,
     content TEXT NOT NULL,
+    image_url TEXT,
     created_at TIMESTAMP DEFAULT NOW(),
-    updated_at TIMESTAMP DEFAULT NOW()
+    updated_at TIMESTAMP DEFAULT NOW(),
+    archived BOOLEAN DEFAULT false
 );
 
 -- Комментарии
 CREATE TABLE comments (
-    id SERIAL PRIMARY KEY,
-    post_id INT NOT NULL REFERENCES posts(id) ON DELETE CASCADE,
-    user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    post_id UUID NOT NULL REFERENCES posts(id) ON DELETE CASCADE,
+    session_id UUID NOT NULL REFERENCES sessions(id) ON DELETE CASCADE,
+    reply_to_comment_id UUID REFERENCES comments(id) ON DELETE CASCADE,
     text TEXT NOT NULL,
     created_at TIMESTAMP DEFAULT NOW(),
     updated_at TIMESTAMP DEFAULT NOW()
@@ -45,54 +47,54 @@ CREATE TABLE comments (
 
 -- Лайки постов
 CREATE TABLE post_likes (
-    id SERIAL PRIMARY KEY,
-    post_id INT NOT NULL REFERENCES posts(id) ON DELETE CASCADE,
-    user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    post_id UUID NOT NULL REFERENCES posts(id) ON DELETE CASCADE,
+    session_id UUID NOT NULL REFERENCES sessions(id) ON DELETE CASCADE,
     created_at TIMESTAMP DEFAULT NOW(),
-    UNIQUE(post_id, user_id) -- один лайк от одного пользователя
+    UNIQUE(post_id, session_id)
 );
 
 -- Лайки комментариев
 CREATE TABLE comment_likes (
-    id SERIAL PRIMARY KEY,
-    comment_id INT NOT NULL REFERENCES comments(id) ON DELETE CASCADE,
-    user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    comment_id UUID NOT NULL REFERENCES comments(id) ON DELETE CASCADE,
+    session_id UUID NOT NULL REFERENCES sessions(id) ON DELETE CASCADE,
     created_at TIMESTAMP DEFAULT NOW(),
-    UNIQUE(comment_id, user_id)
+    UNIQUE(comment_id, session_id)
 );
 
--- Индексы для ускорения поиска
-CREATE INDEX idx_posts_user_id ON posts(user_id);
+-- Индексы
+CREATE INDEX idx_posts_session_id ON posts(session_id);
 CREATE INDEX idx_comments_post_id ON comments(post_id);
 CREATE INDEX idx_post_likes_post_id ON post_likes(post_id);
 CREATE INDEX idx_comment_likes_comment_id ON comment_likes(comment_id);
 
 -- Тестовые данные
-INSERT INTO users (username, password_hash, email, role)
+INSERT INTO sessions (id, username, avatar_url, role, expires_at)
 VALUES
-    ('alice', 'hash1', 'alice@example.com', 'user'),
-    ('bob', 'hash2', 'bob@example.com', 'moderator'),
-    ('admin', 'hash3', 'admin@example.com', 'admin');
+    ('11111111-1111-1111-1111-111111111111', 'AnonAlice', 'https://rickandmortyapi.com/api/character/avatar/1.jpeg', 'user', NOW() + INTERVAL '7 days'),
+    ('22222222-2222-2222-2222-222222222222', 'AnonBob', 'https://rickandmortyapi.com/api/character/avatar/2.jpeg', 'moderator', NOW() + INTERVAL '7 days'),
+    ('33333333-3333-3333-3333-333333333333', 'AdminMorty', 'https://rickandmortyapi.com/api/character/avatar/3.jpeg', 'admin', NOW() + INTERVAL '7 days');
 
-INSERT INTO posts (user_id, title, content)
+INSERT INTO posts (id, session_id, title, content, image_url, archived)
 VALUES
-    (1, 'Hello World', 'This is my first post!'),
-    (2, 'Second Post', 'Some interesting content.'),
-    (3, 'Admin Post', 'Site rules and announcements.');
+    ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', '11111111-1111-1111-1111-111111111111', 'Hello World', 'This is my first post!', NULL, false),
+    ('bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', '22222222-2222-2222-2222-222222222222', 'Second Post', 'Some interesting content.', 'https://example.com/image.jpg', false),
+    ('cccccccc-cccc-cccc-cccc-cccccccccccc', '33333333-3333-3333-3333-333333333333', 'Admin Post', 'Site rules and announcements.', NULL, true);
 
-INSERT INTO comments (post_id, user_id, text)
+INSERT INTO comments (id, post_id, session_id, text)
 VALUES
-    (1, 2, 'Nice post!'),
-    (1, 1, 'Thanks!'),
-    (2, 3, 'Interesting thoughts.');
+    ('dddddddd-dddd-dddd-dddd-dddddddddddd', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', '22222222-2222-2222-2222-222222222222', 'Nice post!'),
+    ('eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', '11111111-1111-1111-1111-111111111111', 'Thanks!'),
+    ('ffffffff-ffff-ffff-ffff-ffffffffffff', 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', '33333333-3333-3333-3333-333333333333', 'Interesting thoughts.');
 
-INSERT INTO post_likes (post_id, user_id)
+INSERT INTO post_likes (id, post_id, session_id)
 VALUES
-    (1, 2),
-    (1, 3),
-    (2, 1);
+    ('99999999-9999-9999-9999-999999999991', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', '22222222-2222-2222-2222-222222222222'),
+    ('99999999-9999-9999-9999-999999999992', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', '33333333-3333-3333-3333-333333333333'),
+    ('99999999-9999-9999-9999-999999999993', 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', '11111111-1111-1111-1111-111111111111');
 
-INSERT INTO comment_likes (comment_id, user_id)
+INSERT INTO comment_likes (id, comment_id, session_id)
 VALUES
-    (1, 1),
-    (1, 3);
+    ('88888888-8888-8888-8888-888888888881', 'dddddddd-dddd-dddd-dddd-dddddddddddd', '11111111-1111-1111-1111-111111111111'),
+    ('88888888-8888-8888-8888-888888888882', 'dddddddd-dddd-dddd-dddd-dddddddddddd', '33333333-3333-3333-3333-333333333333');

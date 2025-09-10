@@ -3,137 +3,136 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Post Page</title>
-    <style>
-        body {
-            font-family: Arial, sans-serif;
-            margin: 0;
-            padding: 0;
-            background-color: #E6E9F5;
-        }
-
-        header {
-            text-align: center;
-        }
-
-        main {
-            margin: 10px;
-        }
-
-        .post .header {
-            display: flex;
-            align-items: center;
-        }
-
-        .post .content {
-            margin-top: 20px;
-            display: flex;
-        }
-
-        .post .content img {
-            width: 300px;
-        }
-
-        .text {
-
-        }
-
-        .comment .header {
-            display: flex;
-            align-items: center;
-        }
-
-        .comment .content {
-            margin-top: 10px;
-            display: flex;
-        }
-    </style>
+    <title>{{.Title}} - 1337B04RD</title>
+    <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
-<header>
-    <h1>Thread Title</h1>
-</header>
-<main>
-    <!-- Main Post -->
-    <div class="post">
-        <div class="header">
-<!--            <img src="{{.UserAvatar}}" alt="no pic" width="30px" height="30px">-->
-            <img src="https://rickandmortyapi.com/api/character/avatar/1.jpeg" alt="no pic" width="50px" height="50px">
-            <b>{{.UserName}}</b>
-            {{.DataTime}}
-            {{.PostID}}
-        </div>
-        <div class="content">
-            <a href="https://www.google.com/images/branding/googlelogo/2x/googlelogo_light_color_272x92dp.png">
-                <img src="https://www.google.com/images/branding/googlelogo/2x/googlelogo_light_color_272x92dp.png" alt="no pic">
-            </a>
-            <div class="text">
-                <h3>{{.Title}}</h3>
-                {{.Content}}
-            </div>
-        </div>
+    <header>
+        <h1>1337B04RD</h1>
+        <nav>
+            <a href="/catalog" class="btn">← Back to Catalog</a>
+            <a href="/posts/new" class="btn">New Thread</a>
+            <a href="/archive" class="btn">Archive</a>
+        </nav>
+    </header>
 
-    </div>
-    <!-- Comments Section -->
-    <div class="comments">
-        <h2>Comments</h2>
-    <ul class="comment-list">
-        {{range .Comments}}
-        <li class="comment">
-            <div class="header">
-                <!--            <img src="{{.UserAvatar}}" alt="no pic" width="30px" height="30px">-->
-                <img src="{{.AvaterLink}}" alt="no pic" width="50px" height="50px">
-                <b>{{.UserName}}</b>
-                {{.DataTime}}
-                {{.CommentID}}
-            </div>
-            <div class="content">
-                <a href="https://www.google.com/images/branding/googlelogo/2x/googlelogo_light_color_272x92dp.png">
-                    <img src="https://www.google.com/images/branding/googlelogo/2x/googlelogo_light_color_272x92dp.png" alt="no pic"  width="100px" height="100px">
-                </a>
-                <div class="text">
-                    {{.Content}}
+    <main class="post-view">
+        <!-- Original Post -->
+        <div class="post original-post">
+            <div class="post-header">
+                <div class="user-info">
+                    <img src="{{.AvatarURL}}" alt="{{.UserName}} avatar" class="avatar">
+                    <span class="username">{{.UserName}}</span>
+                </div>
+                <div class="post-meta">
+                    <span class="post-id" onclick="replyTo('{{.PostID}}')">#{{.PostID}}</span>
+                    <time>{{.DataTime}}</time>
                 </div>
             </div>
-        </li>
-        {{end}}
-        <li class="comment">
-            <div class="header">
-                <!--            <img src="{{.UserAvatar}}" alt="no pic" width="30px" height="30px">-->
-                <img src="https://rickandmortyapi.com/api/character/avatar/1.jpeg" alt="no pic" width="50px" height="50px">
-                <b>{{.UserName}}</b>
-                {{.DataTime}}
-                {{.PostID}}
+            
+            <h2 class="post-title">{{.Title}}</h2>
+            
+            <div class="post-content">
+                <p>{{.Content}}</p>
             </div>
-            <div class="content">
-                <a href="https://www.google.com/images/branding/googlelogo/2x/googlelogo_light_color_272x92dp.png">
-                    <img src="https://www.google.com/images/branding/googlelogo/2x/googlelogo_light_color_272x92dp.png" alt="no pic"  width="100px" height="100px">
-                </a>
-                <div class="text">
-                    {{.Content}}
-                </div>
+        </div>
+
+        <!-- Comments Section -->
+        <div class="comments-section">
+            <h3>Comments</h3>
+            
+            <!-- Comment Form -->
+            <div class="comment-form">
+                <form action="/api/comments" method="POST">
+                    <input type="hidden" name="post_id" value="{{.PostID}}">
+                    <div class="reply-indicator" id="replyIndicator" style="display: none;">
+                        Replying to: <span id="replyTarget"></span>
+                        <button type="button" onclick="cancelReply()" class="btn-small">Cancel</button>
+                    </div>
+                    <textarea name="comment" placeholder="Add a comment..." required maxlength="1000"></textarea>
+                    <button type="submit" class="btn btn-primary">Post Comment</button>
+                </form>
             </div>
-        </li>
-    </ul>
-        <!-- Comment Example -->
 
-    </div>
+            <!-- Comments List -->
+            <div id="comments-list">
+                <!-- Comments will be loaded here via JavaScript -->
+            </div>
+        </div>
+    </main>
 
-    <!-- Add a Comment Section -->
-    <div class="add-comment">
-        <h3>Add a Comment</h3>
-        <form action="/submit-comment" method="POST">
-            <textarea name="comment" placeholder="Write your comment here..."></textarea>
-            <tr>
-                <td>File</td>
-                <td>
-                    <input name="file" type="file">
-                </td>
-            </tr>
-            <br>
-            <input type="submit" value="Submit">
-        </form>
-    </div>
-</main>
+    <script>
+        let replyingTo = null;
+
+        function replyTo(targetId) {
+            replyingTo = targetId;
+            document.getElementById('replyIndicator').style.display = 'block';
+            document.getElementById('replyTarget').textContent = '#' + targetId;
+            document.querySelector('textarea[name="comment"]').focus();
+        }
+
+        function cancelReply() {
+            replyingTo = null;
+            document.getElementById('replyIndicator').style.display = 'none';
+        }
+
+        function loadComments() {
+            fetch('/api/comments/{{.PostID}}')
+                .then(response => response.json())
+                .then(comments => {
+                    const commentsList = document.getElementById('comments-list');
+                    if (comments && comments.length > 0) {
+                        commentsList.innerHTML = comments.map(comment => `
+                            <div class="comment">
+                                <div class="comment-header">
+                                    <span class="comment-id" onclick="replyTo('${comment.id}')">#${comment.id}</span>
+                                    <time>${new Date(comment.created_at).toLocaleString()}</time>
+                                </div>
+                                <div class="comment-content">
+                                    <p>${comment.text}</p>
+                                </div>
+                            </div>
+                        `).join('');
+                    } else {
+                        commentsList.innerHTML = '<p class="no-comments">No comments yet. Be the first to comment!</p>';
+                    }
+                })
+                .catch(error => {
+                    console.error('Error loading comments:', error);
+                    document.getElementById('comments-list').innerHTML = '<p class="error">Error loading comments.</p>';
+                });
+        }
+
+        // Load comments on page load
+        document.addEventListener('DOMContentLoaded', loadComments);
+
+        // Handle comment form submission
+        document.querySelector('.comment-form form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const formData = new FormData(this);
+            
+            if (replyingTo) {
+                formData.append('reply_to', replyingTo);
+            }
+
+            fetch('/api/comments', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.id) {
+                    // Clear form and reload comments
+                    this.reset();
+                    cancelReply();
+                    loadComments();
+                }
+            })
+            .catch(error => {
+                console.error('Error posting comment:', error);
+                alert('Error posting comment. Please try again.');
+            });
+        });
+    </script>
 </body>
 </html>

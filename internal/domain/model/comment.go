@@ -3,10 +3,11 @@ package model
 import "time"
 
 type Comment struct {
-	ID        int
-	PostID    int
-	UserID    int
-	Text      string
-	CreatedAt time.Time
-	UpdatedAt time.Time
+	ID               string    `json:"id"`
+	PostID           string    `json:"post_id"`
+	SessionID        string    `json:"session_id"`
+	ReplyToCommentID *string   `json:"reply_to_comment_id"` // nullable for nested comments
+	Text             string    `json:"text"`                // changed from Content to Text
+	CreatedAt        time.Time `json:"created_at"`
+	UpdatedAt        time.Time `json:"updated_at"`
 }

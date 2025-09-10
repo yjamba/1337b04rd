@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Select Avatar - 1337B04RD</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <header>
+        <h1>1337B04RD</h1>
+        <p>Choose Your Rick & Morty Avatar</p>
+        <nav>
+            <a href="/catalog" class="btn">← Back to Catalog</a>
+            <a href="/posts/new" class="btn">New Thread</a>
+        </nav>
+    </header>
+
+    <main class="avatar-selector">
+        <div class="selector-container">
+            <div class="current-avatar" id="currentAvatar">
+                <h3>Your Current Avatar</h3>
+                <div class="avatar-display">
+                    <img id="currentAvatarImg" src="" alt="Current avatar">
+                    <p id="currentAvatarName"></p>
+                </div>
+            </div>
+
+            <div class="avatar-actions">
+                <button onclick="getRandomAvatar()" class="btn btn-primary">Get Random Avatar</button>
+                <button onclick="searchCharacters()" class="btn">Search Characters</button>
+                <button onclick="showAliveCharacters()" class="btn">Show Alive Characters</button>
+            </div>
+
+            <div class="search-section" id="searchSection" style="display: none;">
+                <div class="form-group">
+                    <label for="characterSearch">Search by name:</label>
+                    <input type="text" id="characterSearch" placeholder="e.g., Rick, Morty, Beth..." onkeyup="performSearch()">
+                </div>
+            </div>
+
+            <div class="avatars-grid" id="avatarsGrid">
+                <!-- Avatars will be loaded here -->
+            </div>
+
+            <div class="pagination" id="pagination" style="display: none;">
+                <button onclick="previousPage()" class="btn" id="prevBtn">← Previous</button>
+                <span id="pageInfo">Page 1</span>
+                <button onclick="nextPage()" class="btn" id="nextBtn">Next →</button>
+            </div>
+
+            <div class="custom-avatar-section">
+                <h3>Or Use Custom Avatar URL</h3>
+                <div class="form-group">
+                    <input type="url" id="customAvatarUrl" placeholder="https://example.com/avatar.jpg">
+                    <button onclick="setCustomAvatar()" class="btn">Use Custom Avatar</button>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        let currentPage = 1;
+        let searchMode = false;
+        let searchQuery = '';
+
+        // Load current avatar on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            loadCurrentAvatar();
+            loadRandomAvatars();
+        });
+
+        function loadCurrentAvatar() {
+            // Get current session avatar (implement based on your session handling)
+            const sessionId = getCookie('session_id');
+            if (sessionId) {
+                fetch(`/api/session/${sessionId}/avatar`)
+                    .then(response => response.json())
+                    .then(session => {
+                        if (session.avatar_url) {
+                            document.getElementById('currentAvatarImg').src = session.avatar_url;
+                            document.getElementById('currentAvatarName').textContent = session.username;
+                        }
+                    })
+                    .catch(error => console.error('Error loading current avatar:', error));
+            }
+        }
+
+        function getRandomAvatar() {
+            fetch('/api/avatar/random')
+                .then(response => response.json())
+                .then(avatar => {
+                    if (avatar && avatar.url) {
+                        setAvatar(avatar.url, avatar.name);
+                    }
+                })
+                .catch(error => {
+                    console.error('Error getting random avatar:', error);
+                    showError('Failed to get random avatar');
+                });
+        }
+
+        function loadRandomAvatars() {
+            fetch('/api/avatars?count=12')
+                .then(response => response.json())
+                .then(avatars => {
+                    displayAvatars(avatars);
+                })
+                .catch(error => {
+                    console.error('Error loading avatars:', error);
+                    showError('Failed to load avatars');
+                });
+        }
+
+        function searchCharacters() {
+            const searchSection = document.getElementById('searchSection');
+            if (searchSection.style.display === 'none') {
+                searchSection.style.display = 'block';
+                document.getElementById('characterSearch').focus();
+            } else {
+                searchSection.style.display = 'none';
+            }
+        }
+
+        function performSearch() {
+            const query = document.getElementById('characterSearch').value.trim();
+            if (query.length < 2) {
+                loadRandomAvatars();
+                return;
+            }
+
+            searchMode = true;
+            searchQuery = query;
+
+            fetch(`/api/avatars/search?name=${encodeURIComponent(query)}`)
+                .then(response => response.json())
+                .then(characters => {
+                    displayAvatars(characters);
+                })
+                .catch(error => {
+                    console.error('Error searching characters:', error);
+                    showError('Failed to search characters');
+                });
+        }
+
+        function showAliveCharacters() {
+            searchMode = false;
+            currentPage = 1;
+            loadAliveCharacters(1);
+        }
+
+        function loadAliveCharacters(page) {
+            fetch(`/api/avatars/alive?page=${page}`)
+                .then(response => response.json())
+                .then(characters => {
+                    displayAvatars(characters);
+                    updatePagination(page);
+                })
+                .catch(error => {
+                    console.error('Error loading alive characters:', error);
+                    showError('Failed to load alive characters');
+                });
+        }
+
+        function displayAvatars(avatars) {
+            const grid = document.getElementById('avatarsGrid');
+            
+            if (!avatars || avatars.length === 0) {
+                grid.innerHTML = '<p class="no-results">No characters found.</p>';
+                return;
+            }
+
+            grid.innerHTML = avatars.map(avatar => `
+                <div class="avatar-option" onclick="selectAvatar('${avatar.image}', '${avatar.name}')">
+                    <img src="${avatar.image}" alt="${avatar.name}" loading="lazy">
+                    <div class="avatar-info">
+                        <p class="avatar-name">${avatar.name}</p>
+                        <p class="avatar-status">${avatar.status || 'Unknown'}</p>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function selectAvatar(imageUrl, name) {
+            if (confirm(`Set avatar to ${name}?`)) {
+                setAvatar(imageUrl, name);
+            }
+        }
+
+        function setAvatar(imageUrl, name) {
+            const sessionId = getCookie('session_id');
+            if (!sessionId) {
+                showError('No session found. Please refresh the page.');
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append('avatar_url', imageUrl);
+
+            fetch(`/api/session/${sessionId}/avatar`, {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => response.json())
+            .then(session => {
+                // Update current avatar display
+                document.getElementById('currentAvatarImg').src = imageUrl;
+                document.getElementById('currentAvatarName').textContent = name;
+                showSuccess(`Avatar set to ${name}!`);
+            })
+            .catch(error => {
+                console.error('Error setting avatar:', error);
+                showError('Failed to set avatar');
+            });
+        }
+
+        function setCustomAvatar() {
+            const url = document.getElementById('customAvatarUrl').value.trim();
+            if (!url) {
+                showError('Please enter a valid URL');
+                return;
+            }
+
+            // Basic URL validation
+            try {
+                new URL(url);
+            } catch (e) {
+                showError('Please enter a valid URL');
+                return;
+            }
+
+            setAvatar(url, 'Custom Avatar');
+        }
+
+        function updatePagination(page) {
+            const pagination = document.getElementById('pagination');
+            const pageInfo = document.getElementById('pageInfo');
+            const prevBtn = document.getElementById('prevBtn');
+            const nextBtn = document.getElementById('nextBtn');
+
+            pagination.style.display = 'flex';
+            pageInfo.textContent = `Page ${page}`;
+            prevBtn.disabled = page <= 1;
+            nextBtn.disabled = false; // We don't know the total pages from Rick & Morty API
+
+            currentPage = page;
+        }
+
+        function previousPage() {
+            if (currentPage > 1) {
+                currentPage--;
+                loadAliveCharacters(currentPage);
+            }
+        }
+
+        function nextPage() {
+            currentPage++;
+            loadAliveCharacters(currentPage);
+        }
+
+        // Utility functions
+        function getCookie(name) {
+            const value = `; ${document.cookie}`;
+            const parts = value.split(`; ${name}=`);
+            if (parts.length === 2) return parts.pop().split(';').shift();
+        }
+
+        function showError(message) {
+            const errorDiv = document.createElement('div');
+            errorDiv.className = 'notification error';
+            errorDiv.textContent = message;
+            document.body.appendChild(errorDiv);
+            
+            setTimeout(() => {
+                errorDiv.remove();
+            }, 3000);
+        }
+
+        function showSuccess(message) {
+            const successDiv = document.createElement('div');
+            successDiv.className = 'notification success';
+            successDiv.textContent = message;
+            document.body.appendChild(successDiv);
+            
+            setTimeout(() => {
+                successDiv.remove();
+            }, 3000);
+        }
+
+        // Debounce search
+        let searchTimeout;
+        document.getElementById('characterSearch').addEventListener('input', function() {
+            clearTimeout(searchTimeout);
+            searchTimeout = setTimeout(performSearch, 300);
+        });
+    </script>
+
+    <style>
+        .avatar-selector {
+            max-width: 1000px;
+            margin: 0 auto;
+        }
+
+        .selector-container {
+            background-color: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 2rem;
+        }
+
+        .current-avatar {
+            text-align: center;
+            margin-bottom: 2rem;
+            padding-bottom: 2rem;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .current-avatar .avatar-display img {
+            width: 100px;
+            height: 100px;
+            border-radius: 50%;
+            border: 3px solid var(--accent-green);
+            margin-bottom: 0.5rem;
+        }
+
+        .avatar-actions {
+            display: flex;
+            justify-content: center;
+            gap: 1rem;
+            margin-bottom: 2rem;
+            flex-wrap: wrap;
+        }
+
+        .avatars-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        .avatar-option {
+            background-color: var(--bg-tertiary);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 1rem;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .avatar-option:hover {
+            border-color: var(--accent-blue);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px var(--shadow);
+        }
+
+        .avatar-option img {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            margin-bottom: 0.5rem;
+        }
+
+        .avatar-info .avatar-name {
+            color: var(--text-primary);
+            font-weight: bold;
+            margin-bottom: 0.25rem;
+        }
+
+        .avatar-info .avatar-status {
+            color: var(--text-secondary);
+            font-size: 0.8rem;
+        }
+
+        .pagination {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .custom-avatar-section {
+            border-top: 1px solid var(--border-color);
+            padding-top: 2rem;
+            margin-top: 2rem;
+            text-align: center;
+        }
+
+        .custom-avatar-section .form-group {
+            display: flex;
+            gap: 0.5rem;
+            max-width: 400px;
+            margin: 1rem auto 0;
+        }
+
+        .custom-avatar-section input {
+            flex: 1;
+        }
+
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 1rem;
+            border-radius: 6px;
+            color: white;
+            font-weight: bold;
+            z-index: 1000;
+            max-width: 300px;
+        }
+
+        .notification.error {
+            background-color: var(--accent-orange);
+        }
+
+        .notification.success {
+            background-color: var(--accent-green);
+        }
+
+        .no-results {
+            text-align: center;
+            color: var(--text-secondary);
+            padding: 2rem;
+            grid-column: 1 / -1;
+        }
+
+        @media (max-width: 768px) {
+            .avatars-grid {
+                grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+                gap: 0.5rem;
+            }
+
+            .avatar-option {
+                padding: 0.5rem;
+            }
+
+            .avatar-option img {
+                width: 60px;
+                height: 60px;
+            }
+
+            .custom-avatar-section .form-group {
+                flex-direction: column;
+            }
+        }
+    </style>
+</body>
+</html>

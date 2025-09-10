@@ -5,8 +5,10 @@ import (
 	"context"
 )
 
-type PostRepository interface {
-	Create(ctx context.Context, post model.Post) error
-	GetByID(ctx context.Context, id int) (model.Post, error)
-	Delete(ctx context.Context, id int) error
-}
+	type PostRepository interface {
+		Create(ctx context.Context, post model.Post) error
+		GetByPostID(ctx context.Context, id string) (model.Post, error)
+		Delete(ctx context.Context, id string) error
+		ListActivePosts(ctx context.Context, limit, offset int) ([]model.Post, error)
+		ListAllPosts(ctx context.Context, limit, offset int) ([]model.Post, error) // Added this method
+	}

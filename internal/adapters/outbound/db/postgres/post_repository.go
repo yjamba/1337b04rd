@@ -3,7 +3,9 @@ package postgres
 import (
 	"1337B04RD/internal/domain/model"
 	"context"
+	"time"
 
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -16,27 +18,121 @@ func NewPostgresPostRepo(pool *pgxpool.Pool) *PostgresPostRepository {
 }
 
 func (r *PostgresPostRepository) Create(ctx context.Context, post model.Post) error {
-	query := `
-		INSERT INTO posts (user_id, title, content, created_at, updated_at)
-		VALUES ($1, $2, $3, NOW(), NOW())
-		RETURNING id, created_at
-	`
-	row := r.pool.QueryRow(ctx, query, post.AuthorID, post.Title, post.Content)
-	return row.Scan(&post.ID, &post.CreatedAt)
-}
+	if post.ID == "" {
+		post.ID = uuid.New().String()
+	}
 
-func (r *PostgresPostRepository) Delete(ctx context.Context, id int) error {
-	query := `DELETE FROM posts WHERE id = $1`
-	_, err := r.pool.Exec(ctx, query, id)
+	now := time.Now()
+
+	query := `
+        INSERT INTO posts (id, session_id, title, content, image_url, created_at, updated_at)
+        VALUES ($1, $2, $3, $4, $5, $6, $7)`
+
+	_, err := r.pool.Exec(ctx, query,
+		post.ID,
+		post.SessionID,
+		post.Title,
+		post.Content,
+		post.ImageURL, // напрямую
+		now,
+		now,
+	)
 	return err
 }
-func (r *PostgresPostRepository) GetByID(ctx context.Context, id int) (model.Post, error) {
-	var p model.Post
-	query := `SELECT id, user_id, title, content, created_at FROM posts WHERE id=$1`
-	err := r.pool.QueryRow(ctx, query, id).
-		Scan(&p.ID, &p.AuthorID, &p.Title, &p.Content, &p.CreatedAt)
+
+func (r *PostgresPostRepository) GetByPostID(ctx context.Context, id string) (model.Post, error) {
+	query := `
+        SELECT id, session_id, title, content, COALESCE(image_url, ''), created_at, updated_at, archived
+        FROM posts
+        WHERE id = $1`
+
+	var post model.Post
+	err := r.pool.QueryRow(ctx, query, id).Scan(
+		&post.ID,
+		&post.SessionID,
+		&post.Title,
+		&post.Content,
+		&post.ImageURL,
+		&post.CreatedAt,
+		&post.UpdatedAt,
+		&post.Archived,
+	)
 	if err != nil {
 		return model.Post{}, err
 	}
-	return p, nil
+	return post, nil
+}
+
+func (r *PostgresPostRepository) Delete(ctx context.Context, id string) error {
+	_, err := r.pool.Exec(ctx, `DELETE FROM posts WHERE id = $1`, id)
+	return err
+}
+
+func (r *PostgresPostRepository) ListActivePosts(ctx context.Context, limit, offset int) ([]model.Post, error) {
+	query := `
+        SELECT id, session_id, title, content, COALESCE(image_url, ''), created_at, updated_at
+        FROM posts
+        WHERE archived = false
+        ORDER BY created_at DESC
+        LIMIT $1 OFFSET $2`
+
+	rows, err := r.pool.Query(ctx, query, limit, offset)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var posts []model.Post
+	for rows.Next() {
+		var post model.Post
+		if err := rows.Scan(
+			&post.ID,
+			&post.SessionID,
+			&post.Title,
+			&post.Content,
+			&post.ImageURL,
+			&post.CreatedAt,
+			&post.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		posts = append(posts, post)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+
+	return posts, nil
+}
+
+func (r *PostgresPostRepository) ListAllPosts(ctx context.Context, limit, offset int) ([]model.Post, error) {
+	query := `
+        SELECT id, session_id, title, content, COALESCE(image_url, ''), created_at, updated_at
+        FROM posts
+        ORDER BY created_at DESC
+        LIMIT $1 OFFSET $2`
+
+	rows, err := r.pool.Query(ctx, query, limit, offset)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var posts []model.Post
+	for rows.Next() {
+		var post model.Post
+		if err := rows.Scan(
+			&post.ID,
+			&post.SessionID,
+			&post.Title,
+			&post.Content,
+			&post.ImageURL,
+			&post.CreatedAt,
+			&post.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		posts = append(posts, post)
+	}
+	return posts, nil
 }

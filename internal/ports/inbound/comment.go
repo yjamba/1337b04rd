@@ -7,7 +7,7 @@ import (
 
 // контракты для сервиса
 type CommentService interface {
-	AddComment(ctx context.Context, comm model.Comment) (int, error)
-	ListComment(ctx context.Context, postID int) ([]model.Comment, error)
-	RemoveComment(ctx context.Context, id int) error
+	AddComment(ctx context.Context, comm model.Comment) (string, error)
+	ListComment(ctx context.Context, postID string) ([]model.Comment, error)
+	RemoveComment(ctx context.Context, id string) error
 }

@@ -3,73 +3,112 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>1337b04rd</title>
-    <style>
-        /* Set the background color for the entire body */
-        body {
-            background-color: #E6E9F5;
-            margin: 0;
-            font-family: Arial, sans-serif;
-        }
-
-        header, footer {
-            text-align: center;
-            padding: 10px 0;
-        }
-
-        nav a {
-            margin: 0 10px;
-            text-decoration: none;
-            color: blue;
-        }
-        nav a:hover {
-            text-decoration: underline;
-        }
-
-        /* Styles for the grid layout */
-        .post-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-            gap: 15px;
-            padding: 20px;
-        }
-
-        .post {
-            background-color: white;
-            border: 1px solid #ccc;
-            border-radius: 5px;
-            padding: 10px;
-            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
-            text-align: center;
-        }
-
-        .post img {
-            max-width: 100%;
-            height: auto;
-            border-radius: 5px;
-        }
-
-        .post-title {
-            font-size: 1.2em;
-            margin: 10px 0;
-        }
-    </style>
+    <title>Archive - 1337B04RD</title>
+    <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
-<header>
-    <h1>1337b04rd</h1>
-    <h1>Archive</h1>
+    <header>
+        <h1>1337B04RD - Archive</h1>
+        <p>All threads including deleted ones</p>
+        <nav>
+            <a href="/catalog" class="btn">← Live Catalog</a>
+            <a href="/posts/new" class="btn">New Thread</a>
+        </nav>
+    </header>
 
-    <nav>
-        <!-- Navigation links -->
-        [<a href="catalog.html">Catalog</a>] |
-        [<a href="create-post.html">Create Post</a>]
-    </nav>
-</header>
-<main>
-    <section class="post-grid" id="postGrid">
-        <!-- Posts will be dynamically inserted here -->
-    </section>
-</main>
+    <main class="archive">
+        {{if .}}
+            <div class="archive-stats">
+                <p>Total threads: {{len .}}</p>
+            </div>
+            
+            {{range .}}
+            <div class="thread-card {{if .Archived}}archived{{end}}">
+                <div class="thread-header">
+                    <h3>
+                        {{if .Archived}}
+                            <a href="/archive-post/{{.ID}}">{{.Title}}</a>
+                            <span class="archived-badge">ARCHIVED</span>
+                        {{else}}
+                            <a href="/post/{{.ID}}">{{.Title}}</a>
+                            <span class="live-badge">LIVE</span>
+                        {{end}}
+                    </h3>
+                    <span class="thread-id">#{{.ID}}</span>
+                    <time>{{.CreatedAt.Format "2006-01-02 15:04"}}</time>
+                </div>
+                
+                {{if .ImageURL}}
+                <div class="thread-image">
+                    <img src="{{.ImageURL}}" alt="Thread image" onclick="expandImage(this)">
+                </div>
+                {{end}}
+                
+                <div class="thread-content">
+                    <p>{{.Content | truncate 200}}</p>
+                </div>
+                
+                <div class="thread-stats">
+                    <span>Session: {{.SessionID | truncate 8}}</span>
+                    {{if .Archived}}
+                        <span class="archive-note">Read-only</span>
+                    {{end}}
+                </div>
+            </div>
+            {{end}}
+        {{else}}
+            <div class="no-posts">
+                <h2>No threads in archive</h2>
+                <p>Archive is empty. Create some threads first!</p>
+                <a href="/posts/new" class="btn btn-primary">Create Thread</a>
+            </div>
+        {{end}}
+    </main>
+
+    <footer>
+        <p>1337B04RD Archive - All threads preserved | Live threads can still receive comments</p>
+    </footer>
+
+    <script>
+        function expandImage(img) {
+            if (img.classList.contains('expanded')) {
+                img.classList.remove('expanded');
+            } else {
+                img.classList.add('expanded');
+            }
+        }
+
+        // Add search functionality
+        function addSearchBox() {
+            const header = document.querySelector('header nav');
+            const searchBox = document.createElement('div');
+            searchBox.className = 'search-box';
+            searchBox.innerHTML = `
+                <input type="text" id="searchThreads" placeholder="Search threads..." onkeyup="filterThreads()">
+            `;
+            header.appendChild(searchBox);
+        }
+
+        function filterThreads() {
+            const searchTerm = document.getElementById('searchThreads').value.toLowerCase();
+            const threads = document.querySelectorAll('.thread-card');
+            
+            threads.forEach(thread => {
+                const title = thread.querySelector('h3 a').textContent.toLowerCase();
+                const content = thread.querySelector('.thread-content p').textContent.toLowerCase();
+                
+                if (title.includes(searchTerm) || content.includes(searchTerm)) {
+                    thread.style.display = 'block';
+                } else {
+                    thread.style.display = 'none';
+                }
+            });
+        }
+
+        // Initialize search on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            addSearchBox();
+        });
+    </script>
 </body>
 </html>
