@@ -74,7 +74,7 @@
             // Get current session avatar (implement based on your session handling)
             const sessionId = getCookie('session_id');
             if (sessionId) {
-                fetch(`/api/session/${sessionId}/avatar`)
+                fetch(`/session/${sessionId}/avatar`)
                     .then(response => response.json())
                     .then(session => {
                         if (session.avatar_url) {
@@ -87,7 +87,7 @@
         }
 
         function getRandomAvatar() {
-            fetch('/api/avatar/random')
+            fetch('/avatar/random')
                 .then(response => response.json())
                 .then(avatar => {
                     if (avatar && avatar.url) {
@@ -101,7 +101,7 @@
         }
 
         function loadRandomAvatars() {
-            fetch('/api/avatars?count=12')
+            fetch('/avatars?count=12')
                 .then(response => response.json())
                 .then(avatars => {
                     displayAvatars(avatars);
@@ -132,7 +132,7 @@
             searchMode = true;
             searchQuery = query;
 
-            fetch(`/api/avatars/search?name=${encodeURIComponent(query)}`)
+            fetch(`/avatars/search?name=${encodeURIComponent(query)}`)
                 .then(response => response.json())
                 .then(characters => {
                     displayAvatars(characters);
@@ -150,7 +150,7 @@
         }
 
         function loadAliveCharacters(page) {
-            fetch(`/api/avatars/alive?page=${page}`)
+            fetch(`/avatars/alive?page=${page}`)
                 .then(response => response.json())
                 .then(characters => {
                     displayAvatars(characters);
@@ -197,7 +197,7 @@
             const formData = new FormData();
             formData.append('avatar_url', imageUrl);
 
-            fetch(`/api/session/${sessionId}/avatar`, {
+            fetch(`/session/${sessionId}/avatar`, {
                 method: 'POST',
                 body: formData
             })

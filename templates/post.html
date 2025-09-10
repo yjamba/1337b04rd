@@ -25,7 +25,8 @@
                     <span class="username">{{.UserName}}</span>
                 </div>
                 <div class="post-meta">
-                    <span class="post-id" onclick="replyTo('{{.PostID}}')">#{{.PostID}}</span>
+                    <!-- Убрал onclick с ID поста -->
+                    <span class="post-id">#{{.PostID}}</span>
                     <time>{{.DataTime}}</time>
                 </div>
             </div>
@@ -43,7 +44,7 @@
             
             <!-- Comment Form -->
             <div class="comment-form">
-                <form action="/api/comments" method="POST">
+                <form id="commentForm">
                     <input type="hidden" name="post_id" value="{{.PostID}}">
                     <div class="reply-indicator" id="replyIndicator" style="display: none;">
                         Replying to: <span id="replyTarget"></span>
@@ -65,10 +66,13 @@
         let replyingTo = null;
 
         function replyTo(targetId) {
-            replyingTo = targetId;
-            document.getElementById('replyIndicator').style.display = 'block';
-            document.getElementById('replyTarget').textContent = '#' + targetId;
-            document.querySelector('textarea[name="comment"]').focus();
+            // Проверяем, что это не ID поста (длина UUID обычно 36 символов)
+            if (targetId && targetId.length === 36) {
+                replyingTo = targetId;
+                document.getElementById('replyIndicator').style.display = 'block';
+                document.getElementById('replyTarget').textContent = '#' + targetId;
+                document.querySelector('textarea[name="comment"]').focus();
+            }
         }
 
         function cancelReply() {
@@ -77,11 +81,14 @@
         }
 
         function loadComments() {
-            fetch('/api/comments/{{.PostID}}')
-                .then(response => response.json())
+            fetch(`/posts/{{.PostID}}/comments`)
+                .then(response => {
+                    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                    return response.json();
+                })
                 .then(comments => {
                     const commentsList = document.getElementById('comments-list');
-                    if (comments && comments.length > 0) {
+                    if (Array.isArray(comments) && comments.length > 0) {
                         commentsList.innerHTML = comments.map(comment => `
                             <div class="comment">
                                 <div class="comment-header">
@@ -89,7 +96,9 @@
                                     <time>${new Date(comment.created_at).toLocaleString()}</time>
                                 </div>
                                 <div class="comment-content">
-                                    <p>${comment.text}</p>
+                                    <p>${escapeHTML(comment.text)}</p>
+                                    ${comment.reply_to_comment_id ? 
+                                        `<small class="reply-to">Reply to #${comment.reply_to_comment_id}</small>` : ''}
                                 </div>
                             </div>
                         `).join('');
@@ -103,24 +112,52 @@
                 });
         }
 
+        function escapeHTML(str) {
+            return str.replace(/[&<>"']/g, m => ({
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                '"': '&quot;',
+                "'": '&#39;'
+            }[m]));
+        }
+
         // Load comments on page load
         document.addEventListener('DOMContentLoaded', loadComments);
 
         // Handle comment form submission
-        document.querySelector('.comment-form form').addEventListener('submit', function(e) {
+        document.getElementById('commentForm').addEventListener('submit', function(e) {
             e.preventDefault();
-            const formData = new FormData(this);
             
-            if (replyingTo) {
-                formData.append('reply_to', replyingTo);
+            const formData = {
+                post_id: this.querySelector('input[name="post_id"]').value,
+                comment: this.querySelector('textarea[name="comment"]').value
+            };
+            
+            // Добавляем reply_to только если это ответ на комментарий
+            // и убеждаемся что это не ID поста
+            if (replyingTo && replyingTo !== '{{.PostID}}') {
+                formData.reply_to = replyingTo;
+                console.log('Replying to comment:', replyingTo);
             }
 
-            fetch('/api/comments', {
+            console.log('Submitting comment:', formData);
+
+            fetch('/comments', {
                 method: 'POST',
-                body: formData
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(formData)
             })
-            .then(response => response.json())
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error('Server error: ' + response.status);
+                }
+                return response.json();
+            })
             .then(data => {
+                console.log('Comment created:', data);
                 if (data.id) {
                     // Clear form and reload comments
                     this.reset();

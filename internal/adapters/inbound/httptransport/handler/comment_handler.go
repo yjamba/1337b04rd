@@ -3,7 +3,10 @@ package handler
 import (
 	"1337B04RD/internal/domain/model"
 	"1337B04RD/internal/ports/inbound"
+	"bytes"
 	"encoding/json"
+	"fmt"
+	"io"
 	"net/http"
 	"time"
 
@@ -11,23 +14,51 @@ import (
 )
 
 type CommentHandler struct {
-	service inbound.CommentService
+	service        inbound.CommentService
+	sessionService inbound.SessionService
 }
 
-func NewCommentHandler(service inbound.CommentService) *CommentHandler {
-	return &CommentHandler{service: service}
+func NewCommentHandler(service inbound.CommentService, sessionService inbound.SessionService) *CommentHandler {
+	return &CommentHandler{service: service, sessionService: sessionService}
 }
 
 func (h *CommentHandler) AddComment(w http.ResponseWriter, r *http.Request) {
-	// Парсим форму
-	err := r.ParseForm()
-	if err != nil {
-		http.Error(w, `{"error": "failed to parse form"}`, http.StatusBadRequest)
+	// Устанавливаем CORS заголовки
+	w.Header().Set("Access-Control-Allow-Origin", "*")
+	w.Header().Set("Access-Control-Allow-Methods", "POST, OPTIONS")
+	w.Header().Set("Access-Control-Allow-Headers", "Content-Type")
+
+	// Обрабатываем preflight OPTIONS запрос
+	if r.Method == "OPTIONS" {
+		w.WriteHeader(http.StatusOK)
 		return
 	}
 
-	postID := r.FormValue("post_id")
-	text := r.FormValue("comment")
+	// Парсим JSON вместо формы
+	var requestData struct {
+		PostID  string `json:"post_id"`
+		Comment string `json:"comment"`
+		ReplyTo string `json:"reply_to,omitempty"`
+	}
+
+	// Читаем тело запроса для логирования
+	bodyBytes, _ := io.ReadAll(r.Body)
+	fmt.Printf("Received comment request body: %s\n", string(bodyBytes))
+
+	// Создаем новый Reader из прочитанных байтов для парсинга
+	r.Body = io.NopCloser(bytes.NewReader(bodyBytes))
+
+	if err := json.NewDecoder(r.Body).Decode(&requestData); err != nil {
+		fmt.Printf("JSON parse error: %v\n", err)
+		http.Error(w, `{"error": "failed to parse JSON"}`, http.StatusBadRequest)
+		return
+	}
+
+	fmt.Printf("Parsed request data: PostID=%s, Comment=%s, ReplyTo=%s\n",
+		requestData.PostID, requestData.Comment, requestData.ReplyTo)
+
+	postID := requestData.PostID
+	text := requestData.Comment
 
 	// Валидация
 	if postID == "" {
@@ -54,6 +85,13 @@ func (h *CommentHandler) AddComment(w http.ResponseWriter, r *http.Request) {
 
 	sessionID := cookie.Value
 
+	// Проверяем существование сессии
+	_, err = h.sessionService.GetSession(r.Context(), sessionID)
+	if err != nil {
+		http.Error(w, `{"error": "invalid session"}`, http.StatusUnauthorized)
+		return
+	}
+
 	// Создаем комментарий
 	comment := model.Comment{
 		ID:        uuid.New().String(),
@@ -64,6 +102,11 @@ func (h *CommentHandler) AddComment(w http.ResponseWriter, r *http.Request) {
 		UpdatedAt: time.Now(),
 	}
 
+	// Добавляем reply_to если есть (используем правильное имя поля)
+	if requestData.ReplyTo != "" {
+		comment.ReplyToCommentID = &requestData.ReplyTo // ← Измените здесь
+	}
+
 	// Добавляем комментарий
 	id, err := h.service.AddComment(r.Context(), comment)
 	if err != nil {
@@ -71,7 +114,7 @@ func (h *CommentHandler) AddComment(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Возвращаем успешный ответ с полным комментарием
+	// Возвращаем успешный ответ
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(map[string]interface{}{
 		"id":         id,
@@ -83,7 +126,6 @@ func (h *CommentHandler) AddComment(w http.ResponseWriter, r *http.Request) {
 		"message":    "Comment added successfully",
 	})
 }
-
 func (h *CommentHandler) ListComments(w http.ResponseWriter, r *http.Request) {
 	postID := r.PathValue("id")
 

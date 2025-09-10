@@ -14,7 +14,7 @@ CREATE TYPE user_role AS ENUM ('user', 'moderator', 'admin');
 
 -- Сессии пользователей
 CREATE TABLE sessions (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(), -- Вот это важно!
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     username VARCHAR(50) NOT NULL,
     avatar_url TEXT NOT NULL,
     role user_role DEFAULT 'user',
@@ -34,12 +34,12 @@ CREATE TABLE posts (
     archived BOOLEAN DEFAULT false
 );
 
--- Комментарии
+-- Комментарии (ИСПРАВЛЕНО: reply_to_comment_id может быть NULL)
 CREATE TABLE comments (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     post_id UUID NOT NULL REFERENCES posts(id) ON DELETE CASCADE,
     session_id UUID NOT NULL REFERENCES sessions(id) ON DELETE CASCADE,
-    reply_to_comment_id UUID REFERENCES comments(id) ON DELETE CASCADE,
+    reply_to_comment_id UUID REFERENCES comments(id) ON DELETE SET NULL, -- ← ИЗМЕНЕНО: ON DELETE SET NULL
     text TEXT NOT NULL,
     created_at TIMESTAMP DEFAULT NOW(),
     updated_at TIMESTAMP DEFAULT NOW()
@@ -66,10 +66,12 @@ CREATE TABLE comment_likes (
 -- Индексы
 CREATE INDEX idx_posts_session_id ON posts(session_id);
 CREATE INDEX idx_comments_post_id ON comments(post_id);
+CREATE INDEX idx_comments_session_id ON comments(session_id);
+CREATE INDEX idx_comments_reply_to ON comments(reply_to_comment_id); -- ← ДОБАВЛЕНО
 CREATE INDEX idx_post_likes_post_id ON post_likes(post_id);
 CREATE INDEX idx_comment_likes_comment_id ON comment_likes(comment_id);
 
--- Тестовые данные
+-- Тестовые данные (ОБНОВЛЕНО: добавлены правильные UUID)
 INSERT INTO sessions (id, username, avatar_url, role, expires_at)
 VALUES
     ('11111111-1111-1111-1111-111111111111', 'AnonAlice', 'https://rickandmortyapi.com/api/character/avatar/1.jpeg', 'user', NOW() + INTERVAL '7 days'),
@@ -82,11 +84,11 @@ VALUES
     ('bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', '22222222-2222-2222-2222-222222222222', 'Second Post', 'Some interesting content.', 'https://example.com/image.jpg', false),
     ('cccccccc-cccc-cccc-cccc-cccccccccccc', '33333333-3333-3333-3333-333333333333', 'Admin Post', 'Site rules and announcements.', NULL, true);
 
-INSERT INTO comments (id, post_id, session_id, text)
+INSERT INTO comments (id, post_id, session_id, text, reply_to_comment_id)
 VALUES
-    ('dddddddd-dddd-dddd-dddd-dddddddddddd', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', '22222222-2222-2222-2222-222222222222', 'Nice post!'),
-    ('eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', '11111111-1111-1111-1111-111111111111', 'Thanks!'),
-    ('ffffffff-ffff-ffff-ffff-ffffffffffff', 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', '33333333-3333-3333-3333-333333333333', 'Interesting thoughts.');
+    ('dddddddd-dddd-dddd-dddd-dddddddddddd', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', '22222222-2222-2222-2222-222222222222', 'Nice post!', NULL),
+    ('eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', '11111111-1111-1111-1111-111111111111', 'Thanks!', 'dddddddd-dddd-dddd-dddd-dddddddddddd'), -- ← Ответ на первый комментарий
+    ('ffffffff-ffff-ffff-ffff-ffffffffffff', 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', '33333333-3333-3333-3333-333333333333', 'Interesting thoughts.', NULL);
 
 INSERT INTO post_likes (id, post_id, session_id)
 VALUES

@@ -61,7 +61,7 @@ func main() {
 
 	// Хендлеры
 	postHandler := handler.NewPostHandler(postService, sessionService, avatarProvider)
-	commentHandler := handler.NewCommentHandler(commentService)
+	commentHandler := handler.NewCommentHandler(commentService, sessionService)
 	sessionHandler := handler.NewSessionHandler(sessionService)
 	avatarHandler := handler.NewAvatarHandler(avatarProvider)
 
@@ -149,9 +149,6 @@ func main() {
 	// HTML версии постов
 	mux.Handle("GET /post/{id}", http.HandlerFunc(postHandler.ServePostHTML))
 	mux.Handle("GET /archive-post/{id}", http.HandlerFunc(postHandler.ServeArchivePostHTML))
-
-	// Статические файлы
-	mux.Handle("GET /static/", http.StripPrefix("/static/", http.FileServer(http.Dir("static/"))))
 
 	// Оборачиваем весь роутер в middleware сессии
 	handlerWithSession := sessionMiddleware.WithSession(mux)

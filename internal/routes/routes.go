@@ -44,6 +44,7 @@ func SetupRoutes(
 
 	// ------------------- Post Avatar Integration -------------------
 	mux.HandleFunc("GET /posts/{id}/author-avatar", postHandler.GetPostAuthorAvatar)
+	mux.Handle("GET /static/", http.StripPrefix("/static/", http.FileServer(http.Dir("static/"))))
 
 	return mux
 }
