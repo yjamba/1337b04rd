@@ -5,8 +5,6 @@ import (
 	"encoding/json"
 	"net/http"
 	"time"
-
-	"github.com/google/uuid"
 )
 
 type SessionHandler struct {
@@ -50,14 +48,8 @@ func (h *SessionHandler) CreateSession(w http.ResponseWriter, r *http.Request) {
 
 // Получение сессии по ID
 func (h *SessionHandler) GetSession(w http.ResponseWriter, r *http.Request) {
-	id := r.PathValue("id")
 
-	if _, err := uuid.Parse(id); err != nil {
-		http.Error(w, "invalid UUID format", http.StatusBadRequest)
-		return
-	}
-
-	session, err := h.service.GetSession(r.Context(), id)
+	session, err := h.service.GetSession(r.Context(), r.PathValue("id"))
 	if err != nil {
 		http.Error(w, "session not found", http.StatusNotFound)
 		return
@@ -69,12 +61,6 @@ func (h *SessionHandler) GetSession(w http.ResponseWriter, r *http.Request) {
 
 // Обновление username
 func (h *SessionHandler) UpdateUsername(w http.ResponseWriter, r *http.Request) {
-	id := r.PathValue("id")
-
-	if _, err := uuid.Parse(id); err != nil {
-		http.Error(w, "invalid UUID format", http.StatusBadRequest)
-		return
-	}
 
 	var req struct {
 		Username string `json:"username"`
@@ -90,7 +76,7 @@ func (h *SessionHandler) UpdateUsername(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 
-	if err := h.service.UpdateUsername(r.Context(), id, req.Username); err != nil {
+	if err := h.service.UpdateUsername(r.Context(), r.PathValue("id"), req.Username); err != nil {
 		http.Error(w, "failed to update username: "+err.Error(), http.StatusInternalServerError)
 		return
 	}
@@ -101,14 +87,8 @@ func (h *SessionHandler) UpdateUsername(w http.ResponseWriter, r *http.Request) 
 
 // Удаление сессии
 func (h *SessionHandler) DeleteSession(w http.ResponseWriter, r *http.Request) {
-	id := r.PathValue("id")
 
-	if _, err := uuid.Parse(id); err != nil {
-		http.Error(w, "invalid UUID format", http.StatusBadRequest)
-		return
-	}
-
-	if err := h.service.DeleteSession(r.Context(), id); err != nil {
+	if err := h.service.DeleteSession(r.Context(), r.PathValue("id")); err != nil {
 		http.Error(w, "failed to delete session: "+err.Error(), http.StatusInternalServerError)
 		return
 	}
@@ -147,4 +127,3 @@ func (h *SessionHandler) GetSessionAvatar(w http.ResponseWriter, r *http.Request
 	}
 	RespondJSON(w, session)
 }
-

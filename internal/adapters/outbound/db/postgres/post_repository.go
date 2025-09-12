@@ -3,9 +3,9 @@ package postgres
 import (
 	"1337B04RD/internal/domain/model"
 	"context"
+	"fmt"
 	"time"
 
-	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -18,18 +18,15 @@ func NewPostgresPostRepo(pool *pgxpool.Pool) *PostgresPostRepository {
 }
 
 func (r *PostgresPostRepository) Create(ctx context.Context, post model.Post) error {
-	if post.ID == "" {
-		post.ID = uuid.New().String()
-	}
-
+	fmt.Println("__Create__ Called")
 	now := time.Now()
 
 	query := `
-        INSERT INTO posts (id, session_id, title, content, image_url, created_at, updated_at)
-        VALUES ($1, $2, $3, $4, $5, $6, $7)`
+        INSERT INTO posts (session_id, title, content, image_url, created_at, updated_at)
+        VALUES ($1, $2, $3, $4, $5, $6)
+		RETURNING id`
 
 	_, err := r.pool.Exec(ctx, query,
-		post.ID,
 		post.SessionID,
 		post.Title,
 		post.Content,
@@ -41,6 +38,7 @@ func (r *PostgresPostRepository) Create(ctx context.Context, post model.Post) er
 }
 
 func (r *PostgresPostRepository) GetByPostID(ctx context.Context, id string) (model.Post, error) {
+	fmt.Println("__GetById__ called")
 	query := `
         SELECT id, session_id, title, content, COALESCE(image_url, ''), created_at, updated_at, archived
         FROM posts
@@ -69,6 +67,7 @@ func (r *PostgresPostRepository) Delete(ctx context.Context, id string) error {
 }
 
 func (r *PostgresPostRepository) ListActivePosts(ctx context.Context, limit, offset int) ([]model.Post, error) {
+	fmt.Println("__ListActivePosts__ called")
 	query := `
         SELECT id, session_id, title, content, COALESCE(image_url, ''), created_at, updated_at
         FROM posts
@@ -106,6 +105,7 @@ func (r *PostgresPostRepository) ListActivePosts(ctx context.Context, limit, off
 }
 
 func (r *PostgresPostRepository) ListAllPosts(ctx context.Context, limit, offset int) ([]model.Post, error) {
+	fmt.Println("ListALLPOSTS Called")
 	query := `
         SELECT id, session_id, title, content, COALESCE(image_url, ''), created_at, updated_at
         FROM posts

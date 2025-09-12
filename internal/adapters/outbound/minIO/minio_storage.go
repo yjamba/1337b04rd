@@ -4,7 +4,7 @@ import (
 	"bytes"
 	"fmt"
 	"io"
-	"log"
+	"strings"
 
 	"github.com/aws/aws-sdk-go/aws"
 	"github.com/aws/aws-sdk-go/aws/credentials"
@@ -13,21 +13,20 @@ import (
 )
 
 type MinIO struct {
-	client *s3.S3
+	client   *s3.S3
+	endpoint string
 }
 
 func NewMinIO(endpoint, accessKey, secretKey string) *MinIO {
-	sess, err := session.NewSession(&aws.Config{
-		Region:           aws.String("us-east-1"),
+	sess := session.Must(session.NewSession(&aws.Config{
 		Endpoint:         aws.String(endpoint),
+		Region:           aws.String("us-east-1"),
 		S3ForcePathStyle: aws.Bool(true),
 		Credentials:      credentials.NewStaticCredentials(accessKey, secretKey, ""),
-	})
-	if err != nil {
-		log.Fatalf("failed to create session: %v", err)
-	}
+	}))
 	return &MinIO{
-		client: s3.New(sess),
+		client:   s3.New(sess),
+		endpoint: endpoint,
 	}
 }
 
@@ -37,14 +36,31 @@ func (m *MinIO) UploadObject(bucket, key string, body io.Reader) (string, error)
 	if err != nil {
 		return "", err
 	}
+
+	contentType := "application/octet-stream"
+	if strings.HasSuffix(key, ".jpg") || strings.HasSuffix(key, ".jpeg") {
+		contentType = "image/jpeg"
+	} else if strings.HasSuffix(key, ".png") {
+		contentType = "image/png"
+	} else if strings.HasSuffix(key, ".gif") {
+		contentType = "image/gif"
+	}
+
 	_, err = m.client.PutObject(&s3.PutObjectInput{
-		Bucket: aws.String(bucket),
-		Key:    aws.String(key),
-		Body:   bytes.NewReader(buf.Bytes()),
-		ACL:    aws.String("public-read"),
+		Bucket:      aws.String(bucket),
+		Key:         aws.String(key),
+		Body:        bytes.NewReader(buf.Bytes()),
+		ACL:         aws.String("public-read"),
+		ContentType: aws.String(contentType),
 	})
 	if err != nil {
 		return "", err
 	}
-	return fmt.Sprintf("%s/%s", bucket, key), nil
+
+	// ПРАВИЛЬНЫЙ ФОРМАТ: http://endpoint/bucket/key
+	// Для MinIO с path-style это корректный формат
+	url := fmt.Sprintf("http://localhost:9000/%s/%s", bucket, key)
+
+	fmt.Printf("Uploaded object: %s\n", url)
+	return url, nil
 }

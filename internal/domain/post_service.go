@@ -5,14 +5,13 @@ import (
 	"1337B04RD/internal/domain/model"
 	"1337B04RD/internal/ports/inbound"
 	"1337B04RD/internal/ports/outbound"
+	"1337B04RD/pkg/logger"
 	"bytes"
 	"context"
 	"errors"
 	"fmt"
 	"mime/multipart"
 	"time"
-
-	"github.com/google/uuid"
 )
 
 type PostService struct {
@@ -24,19 +23,19 @@ type PostService struct {
 }
 
 func NewPostService(
-    repo outbound.PostRepository, 
-    storage outbound.ObjectStorage, 
-    sessions outbound.SessionRepository, 
-    commentRepo outbound.CommentRepository, 
-    avatars *rickandmorty.RickMorty, // Должен быть указатель
+	repo outbound.PostRepository,
+	storage outbound.ObjectStorage,
+	sessions outbound.SessionRepository,
+	commentRepo outbound.CommentRepository,
+	avatars *rickandmorty.RickMorty, // Должен быть указатель
 ) inbound.PostService {
-    return &PostService{
-        repo:        repo,
-        storage:     storage,
-        sessions:    sessions,
-        commentRepo: commentRepo,
-        avatars:     avatars,
-    }
+	return &PostService{
+		repo:        repo,
+		storage:     storage,
+		sessions:    sessions,
+		commentRepo: commentRepo,
+		avatars:     avatars,
+	}
 }
 func (s *PostService) Create(ctx context.Context, post model.Post, image []byte) error {
 	// Валидация
@@ -76,16 +75,43 @@ func (s *PostService) GetByID(ctx context.Context, id string) (model.Post, error
 
 func (s *PostService) ListPost(ctx context.Context, limit, offset int) ([]model.Post, error) {
 	// Используем репозиторий для получения постов
-	return s.repo.ListActivePosts(ctx, limit, offset)
+	posts, err := s.repo.ListActivePosts(ctx, limit, offset)
+	if err != nil {
+		return nil, err
+	}
+
+	for _, post := range posts {
+		fmt.Println("POST URL FROM DB !!!", post.ImageURL)
+		logger.Info("POST URL", post.ImageURL)
+	}
+
+	return posts, nil
 }
 
 // Реализация PostServiceInterface для HTML страниц
 func (s *PostService) ListActivePosts(ctx context.Context) ([]model.Post, error) {
-	return s.repo.ListActivePosts(ctx, 50, 0) // лимит 50, без offset
+	fmt.Println("=== ListActivePosts CALLED ===")
+	posts, err := s.repo.ListActivePosts(ctx, 50, 0) // лимит 50, без offset
+	if err != nil {
+		return nil, err
+	}
+	for _, post := range posts {
+		fmt.Println("POST URL! ACTIVEPOSTS", post.ImageURL)
+	}
+	return posts, nil
 }
 
 func (s *PostService) ListAllPosts(ctx context.Context) ([]model.Post, error) {
-	return s.repo.ListActivePosts(ctx, 100, 0) // для архива больше постов
+	fmt.Println("=== ListAllePosts CALLED ===")
+	posts, err := s.repo.ListActivePosts(ctx, 100, 0) // для архива больше постов
+	if err != nil {
+		return nil, err
+	}
+
+	for _, post := range posts {
+		fmt.Println("LIST ALL POSTS", post.ImageURL)
+	}
+	return posts, nil
 }
 
 func (s *PostService) CreateFromForm(
@@ -100,7 +126,7 @@ func (s *PostService) CreateFromForm(
 	// 1. Если есть файл — сохраняем в MinIO
 	if file != nil && fileHeader != nil {
 		defer file.Close()
-		objectName := fmt.Sprintf("posts/%s_%s", uuid.New().String(), fileHeader.Filename)
+		objectName := fmt.Sprintf("%d_%s", time.Now().UnixNano(), fileHeader.Filename)
 		imageURL, err = s.storage.UploadObject("posts", objectName, file)
 		if err != nil {
 			return fmt.Errorf("failed to upload file: %w", err)
@@ -120,7 +146,6 @@ func (s *PostService) CreateFromForm(
 
 	// 3. Создаем пост с данными из сессии
 	post := model.Post{
-		ID:        uuid.New().String(),
 		SessionID: session.ID,
 		Title:     subject,
 		Content:   comment,

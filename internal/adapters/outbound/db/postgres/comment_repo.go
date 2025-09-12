@@ -21,8 +21,8 @@ func NewPostgresCommentRepo(pool *pgxpool.Pool) *PostgresCommentRepo {
 // Create создает новый комментарий
 func (r *PostgresCommentRepo) Create(ctx context.Context, comment model.Comment) (string, error) {
 	query := `
-        INSERT INTO comments (id, post_id, session_id, text, reply_to_comment_id, created_at, updated_at)
-        VALUES ($1, $2, $3, $4, $5, $6, $7)
+        INSERT INTO comments (post_id, session_id, text, reply_to_comment_id, created_at, updated_at)
+        VALUES ($1, $2, $3, $4, $5, $6)
         RETURNING id
     `
 
@@ -38,7 +38,6 @@ func (r *PostgresCommentRepo) Create(ctx context.Context, comment model.Comment)
 
 	var returnedID string
 	err := r.pool.QueryRow(ctx, query,
-		comment.ID,
 		comment.PostID,
 		comment.SessionID,
 		comment.Text,
@@ -86,10 +85,12 @@ func (r *PostgresCommentRepo) GetByID(ctx context.Context, id string) (model.Com
 
 func (r *PostgresCommentRepo) GetByPostID(ctx context.Context, postID string) ([]model.Comment, error) {
 	query := `
-		SELECT id, post_id, session_id, text, reply_to_comment_id, created_at, updated_at
-		FROM comments 
-		WHERE post_id = $1 
-		ORDER BY created_at ASC`
+		SELECT c.id, c.post_id, c.session_id, c.text, c.reply_to_comment_id, c.created_at, c.updated_at, s.username,
+		s.avatar_url
+		FROM comments c
+		JOIN sessions s ON c.session_id = s.id
+		WHERE c.post_id = $1 
+		ORDER BY c.created_at ASC`
 
 	rows, err := r.pool.Query(ctx, query, postID)
 	if err != nil {
@@ -110,6 +111,8 @@ func (r *PostgresCommentRepo) GetByPostID(ctx context.Context, postID string) ([
 			&replyTo,
 			&comment.CreatedAt,
 			&comment.UpdatedAt,
+			&comment.Username,
+			&comment.AvatarURL,
 		)
 		if err != nil {
 			return nil, err

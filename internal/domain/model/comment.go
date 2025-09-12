@@ -10,4 +10,6 @@ type Comment struct {
 	Text             string    `json:"text"`                // changed from Content to Text
 	CreatedAt        time.Time `json:"created_at"`
 	UpdatedAt        time.Time `json:"updated_at"`
+	Username         string    `json:"username"`
+	AvatarURL        string    `json:"avatar_url"`
 }

@@ -92,7 +92,8 @@
                         commentsList.innerHTML = comments.map(comment => `
                             <div class="comment">
                                 <div class="comment-header">
-                                    <span class="comment-id" onclick="replyTo('${comment.id}')">#${comment.id}</span>
+                                    <img src="${comment.avatar_url}" alt="avatar" class="avatar" style="width:24px;height:24px;border-radius:50%;margin-right:6px;">
+                                    <span class="username" onclick="replyTo('${comment.id}')">#${comment.username}(${comment.id})</span>
                                     <time>${new Date(comment.created_at).toLocaleString()}</time>
                                 </div>
                                 <div class="comment-content">

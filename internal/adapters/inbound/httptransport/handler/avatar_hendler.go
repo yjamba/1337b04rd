@@ -6,8 +6,6 @@ import (
 	"encoding/json"
 	"net/http"
 	"strconv"
-
-	"github.com/google/uuid"
 )
 
 type AvatarHandler struct {
@@ -29,7 +27,6 @@ func (a *AvatarHandler) GetRandomAvatar(w http.ResponseWriter, r *http.Request) 
 	}
 
 	avatar := model.Avatar{
-		ID:   uuid.New().String(),
 		Name: name,
 		URL:  imageURL,
 	}
@@ -59,7 +56,6 @@ func (a *AvatarHandler) GetMultipleAvatars(w http.ResponseWriter, r *http.Reques
 		}
 
 		avatar := model.Avatar{
-			ID:   uuid.New().String(),
 			Name: name,
 			URL:  imageURL,
 		}

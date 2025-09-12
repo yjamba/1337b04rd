@@ -40,8 +40,8 @@ services:
       mc alias set local http://minio:9000 minioadmin minioadmin;
       mc mb --ignore-existing local/posts;
       mc mb --ignore-existing local/comments;
-      mc policy set public local/posts;
-      mc policy set public local/comments;
+      mc anonymous set public local/posts;
+      mc anonymous set public local/comments;
       exit 0;
       "
 

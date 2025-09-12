@@ -9,8 +9,6 @@ import (
 	"io"
 	"net/http"
 	"time"
-
-	"github.com/google/uuid"
 )
 
 type CommentHandler struct {
@@ -78,10 +76,6 @@ func (h *CommentHandler) AddComment(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Проверяем что session_id валидный UUID
-	if _, err := uuid.Parse(cookie.Value); err != nil {
-		http.Error(w, `{"error": "invalid session format"}`, http.StatusUnauthorized)
-		return
-	}
 
 	sessionID := cookie.Value
 
@@ -94,7 +88,7 @@ func (h *CommentHandler) AddComment(w http.ResponseWriter, r *http.Request) {
 
 	// Создаем комментарий
 	comment := model.Comment{
-		ID:        uuid.New().String(),
+
 		PostID:    postID,
 		SessionID: sessionID,
 		Text:      text,
@@ -127,15 +121,10 @@ func (h *CommentHandler) AddComment(w http.ResponseWriter, r *http.Request) {
 	})
 }
 func (h *CommentHandler) ListComments(w http.ResponseWriter, r *http.Request) {
-	postID := r.PathValue("id")
 
 	// Проверяем что postID валидный UUID
-	if _, err := uuid.Parse(postID); err != nil {
-		http.Error(w, `{"error": "invalid post ID"}`, http.StatusBadRequest)
-		return
-	}
 
-	comments, err := h.service.ListComment(r.Context(), postID)
+	comments, err := h.service.ListComment(r.Context(), r.PathValue("id"))
 	if err != nil {
 		http.Error(w, `{"error": "`+err.Error()+`"}`, http.StatusInternalServerError)
 		return
@@ -146,14 +135,8 @@ func (h *CommentHandler) ListComments(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *CommentHandler) RemoveComment(w http.ResponseWriter, r *http.Request) {
-	id := r.PathValue("id")
 
-	if _, err := uuid.Parse(id); err != nil {
-		http.Error(w, `{"error": "invalid UUID format"}`, http.StatusBadRequest)
-		return
-	}
-
-	if err := h.service.RemoveComment(r.Context(), id); err != nil {
+	if err := h.service.RemoveComment(r.Context(), r.PathValue("id")); err != nil {
 		http.Error(w, `{"error": "`+err.Error()+`"}`, http.StatusInternalServerError)
 		return
 	}

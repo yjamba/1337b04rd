@@ -9,8 +9,6 @@ import (
 	"fmt"
 	"net/http"
 	"time"
-
-	"github.com/google/uuid"
 )
 
 type PostHandler struct {
@@ -34,14 +32,8 @@ func (p *PostHandler) ServeArchivePostHTML(w http.ResponseWriter, r *http.Reques
 		return
 	}
 
-	// Проверяем UUID
-	if _, err := uuid.Parse(idStr); err != nil {
-		http.Error(w, "Invalid post ID", http.StatusBadRequest)
-		return
-	}
-
 	// Получаем пост
-	post, err := p.service.GetByID(r.Context(), idStr)
+	post, err := p.service.GetByID(r.Context(), r.PathValue("id"))
 	if err != nil {
 		http.Error(w, "Post not found", http.StatusNotFound)
 		return
@@ -79,14 +71,8 @@ func (p *PostHandler) ServeArchivePostHTML(w http.ResponseWriter, r *http.Reques
 }
 
 func (p *PostHandler) ServePostHTML(w http.ResponseWriter, r *http.Request) {
-	idStr := r.PathValue("id")
 
-	if _, err := uuid.Parse(idStr); err != nil {
-		showErrorPage(w, http.StatusBadRequest, "Invalid post ID")
-		return
-	}
-
-	post, err := p.service.GetByID(r.Context(), idStr)
+	post, err := p.service.GetByID(r.Context(), r.PathValue("id"))
 	if err != nil {
 		showErrorPage(w, http.StatusNotFound, "Post not found")
 		return
@@ -167,7 +153,6 @@ func (p *PostHandler) CreatePost(w http.ResponseWriter, r *http.Request) {
 	}
 
 	post := model.Post{
-		ID:        uuid.New().String(),
 		Title:     r.FormValue("subject"),
 		Content:   r.FormValue("comment"),
 		SessionID: session.Username,
@@ -213,7 +198,6 @@ func (p *PostHandler) GetRandomAvatar(w http.ResponseWriter, r *http.Request) {
 	}
 
 	avatar := model.Avatar{
-		ID:   uuid.New().String(),
 		Name: name,
 		URL:  imageURL,
 	}
@@ -223,14 +207,8 @@ func (p *PostHandler) GetRandomAvatar(w http.ResponseWriter, r *http.Request) {
 }
 
 func (p *PostHandler) GetPost(w http.ResponseWriter, r *http.Request) {
-	idStr := r.PathValue("id")
 
-	if _, err := uuid.Parse(idStr); err != nil {
-		http.Error(w, "Invalid post ID", http.StatusBadRequest)
-		return
-	}
-
-	post, err := p.service.GetByID(r.Context(), idStr)
+	post, err := p.service.GetByID(r.Context(), r.PathValue("id"))
 	if err != nil {
 		http.Error(w, "Post not found", http.StatusNotFound)
 		return
@@ -242,12 +220,6 @@ func (p *PostHandler) GetPost(w http.ResponseWriter, r *http.Request) {
 
 // DeletePost удаляет пост
 func (p *PostHandler) DeletePost(w http.ResponseWriter, r *http.Request) {
-	idStr := r.PathValue("id")
-
-	if _, err := uuid.Parse(idStr); err != nil {
-		http.Error(w, "Invalid post ID", http.StatusBadRequest)
-		return
-	}
 
 	// Проверяем права доступа через сессию
 	cookie, err := r.Cookie("session_id")
@@ -263,7 +235,7 @@ func (p *PostHandler) DeletePost(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Получаем пост для проверки прав
-	post, err := p.service.GetByID(r.Context(), idStr)
+	post, err := p.service.GetByID(r.Context(), r.PathValue("id"))
 	if err != nil {
 		http.Error(w, "Post not found", http.StatusNotFound)
 		return
@@ -275,7 +247,7 @@ func (p *PostHandler) DeletePost(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	err = p.service.Delete(r.Context(), idStr)
+	err = p.service.Delete(r.Context(), r.PathValue("id"))
 	if err != nil {
 		http.Error(w, "Failed to delete post", http.StatusInternalServerError)
 		return
