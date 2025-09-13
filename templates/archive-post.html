@@ -4,7 +4,113 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{{.Post.Title}} [ARCHIVED] - 1337B04RD</title>
-    <link rel="stylesheet" href="/static/style.css">
+    <style>
+        body { 
+            background: #000; 
+            color: #0f0; 
+            font-family: 'Courier New', monospace; 
+            margin: 20px; 
+            line-height: 1.4;
+        }
+        
+        h1 { 
+            color: #0f0; 
+            border-bottom: 1px solid #333; 
+            padding-bottom: 10px;
+            margin-bottom: 5px;
+        }
+        
+        nav { 
+            margin: 15px 0; 
+        }
+        
+        .btn {
+            color: #0f0;
+            text-decoration: none;
+            border: 1px solid #333;
+            padding: 5px 10px;
+            margin-right: 10px;
+            display: inline-block;
+        }
+        
+        .btn:hover {
+            background: #0f0;
+            color: #000;
+            border-color: #0f0;
+        }
+        
+        .thread { 
+            border: 1px solid #f00; 
+            padding: 15px; 
+            margin: 15px 0; 
+            background: #1a0000;
+        }
+        
+        .thread h2 {
+            margin: 0 0 10px 0;
+            color: #f00;
+        }
+        
+        .thread-meta {
+            color: #666;
+            font-size: 0.9em;
+            margin-bottom: 10px;
+        }
+        
+        .thread-content {
+            margin: 10px 0;
+            color: #ccc;
+        }
+        
+        .thread img {
+            max-width: 300px;
+            max-height: 200px;
+            border: 1px solid #333;
+            margin: 10px 0;
+            cursor: pointer;
+        }
+        
+        .thread img.expanded {
+            max-width: 90%;
+            max-height: none;
+        }
+        
+        .comment {
+            border: 1px solid #333;
+            padding: 10px;
+            margin: 10px 0;
+            background: #111;
+        }
+        
+        .comment-meta {
+            color: #666;
+            font-size: 0.9em;
+            margin-bottom: 5px;
+        }
+        
+        .archive-notice {
+            border: 1px solid #f00;
+            background: #330000;
+            padding: 10px;
+            margin: 15px 0;
+            color: #f00;
+        }
+        
+        footer {
+            margin-top: 30px;
+            padding-top: 10px;
+            border-top: 1px solid #333;
+            color: #666;
+            text-align: center;
+        }
+        
+        .archive-stats {
+            color: #666;
+            margin: 15px 0;
+            padding: 10px;
+            border: 1px solid #333;
+        }
+    </style>
 </head>
 <body>
     <header>
@@ -16,71 +122,63 @@
         </nav>
     </header>
 
-    <main class="post-view archived-view">
+    <main>
         <div class="archive-notice">
-            <h3>⚠️ This thread has been archived</h3>
+            <h3>⚠️ ARCHIVED THREAD</h3>
             <p>This thread is read-only. You cannot add new comments.</p>
         </div>
 
         <!-- Original Post -->
-        <div class="post original-post archived">
-            <div class="post-header">
-                <div class="user-info">
-                    <span class="username">{{.Post.SessionID | truncate 12}}</span>
-                    <span class="archived-badge">ARCHIVED</span>
-                </div>
-                <div class="post-meta">
-                    <span class="post-id">#{{.Post.ID}}</span>
-                    <time>{{.Post.CreatedAt.Format "2006-01-02 15:04"}}</time>
-                </div>
+        <div class="thread">
+            <h2>{{.Post.Title}}</h2>
+            <div class="thread-meta">
+                <span>User: {{.Post.SessionID}}</span> | 
+                <span>ID: #{{.Post.ID}}</span> | 
+                <span>Created: {{.Post.CreatedAt.Format "2006-01-02 15:04"}}</span>
             </div>
             
-            <h2 class="post-title">{{.Post.Title}}</h2>
-            
             {{if .Post.ImageURL}}
-            <div class="post-image">
+            <div class="thread-image">
                 <img src="{{.Post.ImageURL}}" alt="Post image" onclick="expandImage(this)">
             </div>
             {{end}}
             
-            <div class="post-content">
+            <div class="thread-content">
                 <p>{{.Post.Content}}</p>
             </div>
         </div>
 
         <!-- Comments Section -->
-        <div class="comments-section archived">
+        <div class="comments-section">
             <h3>Comments ({{len .Comments}})</h3>
             
             {{if .Comments}}
-                <div class="comments-list">
-                    {{range .Comments}}
-                    <div class="comment archived">
-                        <div class="comment-header">
-                            <span class="comment-id">#{{.ID}}</span>
-                            <span class="comment-author">{{.SessionID | truncate 12}}</span>
-                            <time>{{.CreatedAt.Format "2006-01-02 15:04"}}</time>
-                        </div>
-                        <div class="comment-content">
-                            <p>{{.Text}}</p>
-                        </div>
+                {{range .Comments}}
+                <div class="comment">
+                    <div class="comment-meta">
+                        <span>User: {{.SessionID}}</span> | 
+                        <span>ID: #{{.ID}}</span> | 
+                        <span>Time: {{.CreatedAt.Format "2006-01-02 15:04"}}</span>
                     </div>
-                    {{end}}
+                    <div class="comment-content">
+                        <p>{{.Text}}</p>
+                    </div>
                 </div>
+                {{end}}
             {{else}}
-                <p class="no-comments">This thread had no comments when it was archived.</p>
+                <p>No comments were made before archiving.</p>
             {{end}}
         </div>
 
-        <div class="archive-footer">
+        <div class="archive-stats">
             <p><strong>Thread Statistics:</strong></p>
-            <ul>
-                <li>Created: {{.Post.CreatedAt.Format "2006-01-02 15:04"}}</li>
-                <li>Comments: {{len .Comments}}</li>
-                <li>Status: Archived (Read-only)</li>
-            </ul>
+            <p>Created: {{.Post.CreatedAt.Format "2006-01-02 15:04"}} | Comments: {{len .Comments}} | Status: Archived</p>
         </div>
     </main>
+
+    <footer>
+        <p>1337B04RD Archive - Archived threads are preserved for historical reference</p>
+    </footer>
 
     <script>
         function expandImage(img) {
@@ -91,38 +189,10 @@
             }
         }
 
-        // Add warning for any attempt to interact
+        // Simple archive protection
         document.addEventListener('click', function(e) {
-            if (e.target.matches('.post-id, .comment-id')) {
-                e.preventDefault();
-                showArchiveWarning();
-            }
-        });
-
-        function showArchiveWarning() {
-            const warning = document.createElement('div');
-            warning.className = 'warning-popup';
-            warning.innerHTML = `
-                <div class="warning-content">
-                    <h4>Thread Archived</h4>
-                    <p>This thread is archived and read-only. You cannot reply or add comments.</p>
-                    <button onclick="this.parentElement.parentElement.remove()" class="btn">OK</button>
-                </div>
-            `;
-            document.body.appendChild(warning);
-            
-            setTimeout(() => {
-                if (warning.parentElement) {
-                    warning.remove();
-                }
-            }, 3000);
-        }
-
-        // Disable right-click context menu on archived content
-        document.addEventListener('contextmenu', function(e) {
-            if (e.target.closest('.archived')) {
-                e.preventDefault();
-            }
+            if (e.target.className === 'btn') return; // Allow navigation
+            alert('This thread is archived and read-only.');
         });
     </script>
 </body>

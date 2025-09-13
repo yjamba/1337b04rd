@@ -107,7 +107,7 @@ func (r *PostgresPostRepository) ListActivePosts(ctx context.Context, limit, off
 func (r *PostgresPostRepository) ListAllPosts(ctx context.Context, limit, offset int) ([]model.Post, error) {
 	fmt.Println("ListALLPOSTS Called")
 	query := `
-        SELECT id, session_id, title, content, COALESCE(image_url, ''), created_at, updated_at
+        SELECT id, session_id, title, content, COALESCE(image_url, ''), created_at, updated_at, archived
         FROM posts
         ORDER BY created_at DESC
         LIMIT $1 OFFSET $2`
@@ -129,10 +129,49 @@ func (r *PostgresPostRepository) ListAllPosts(ctx context.Context, limit, offset
 			&post.ImageURL,
 			&post.CreatedAt,
 			&post.UpdatedAt,
+			&post.Archived,
 		); err != nil {
 			return nil, err
 		}
 		posts = append(posts, post)
 	}
+	fmt.Println("TOTAL POSTS:", len(posts))
 	return posts, nil
+}
+
+func (r *PostgresPostRepository) Update(ctx context.Context, post model.Post) error {
+	fmt.Printf("__Update__ called for PostID=%s\n", post.ID)
+
+	query := `
+        UPDATE posts 
+        SET title = $1,
+            content = $2,
+            image_url = $3,
+            updated_at = $4,
+            archived = $5,
+            expires_at = $6
+        WHERE id = $7
+    `
+
+	result, err := r.pool.Exec(ctx, query,
+		post.Title,
+		post.Content,
+		post.ImageURL,
+		post.UpdatedAt,
+		post.Archived,
+		post.ExpiresAt,
+		post.ID,
+	)
+
+	if err != nil {
+		fmt.Printf("Update error: %v\n", err)
+		return fmt.Errorf("failed to update post: %w", err)
+	}
+
+	if result.RowsAffected() == 0 {
+		return fmt.Errorf("post not found with ID: %s", post.ID)
+	}
+
+	fmt.Printf("Successfully updated post: %s\n", post.ID)
+	return nil
 }

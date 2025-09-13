@@ -4,7 +4,110 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Create New Thread - 1337B04RD</title>
-    <link rel="stylesheet" href="/static/style.css">
+    <style>
+        body { 
+            background: #000; 
+            color: #0f0; 
+            font-family: 'Courier New', monospace; 
+            margin: 20px; 
+            line-height: 1.4;
+        }
+        
+        h1 { 
+            color: #0f0; 
+            border-bottom: 1px solid #333; 
+            padding-bottom: 10px;
+            margin-bottom: 5px;
+        }
+        
+        nav { 
+            margin: 15px 0; 
+        }
+        
+        .btn {
+            color: #0f0;
+            text-decoration: none;
+            border: 1px solid #333;
+            padding: 5px 10px;
+            margin-right: 10px;
+            display: inline-block;
+        }
+        
+        .btn:hover {
+            background: #0f0;
+            color: #000;
+            border-color: #0f0;
+        }
+        
+        .form-container {
+            border: 1px solid #333;
+            padding: 20px;
+            background: #111;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+        
+        .form-group {
+            margin: 15px 0;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 5px;
+            color: #0f0;
+        }
+        
+        input, textarea {
+            background: #000;
+            color: #0f0;
+            border: 1px solid #333;
+            padding: 8px;
+            width: 100%;
+            font-family: 'Courier New', monospace;
+        }
+        
+        input:focus, textarea:focus {
+            outline: 1px solid #0f0;
+        }
+        
+        textarea {
+            resize: vertical;
+            min-height: 100px;
+        }
+        
+        small {
+            color: #666;
+            font-size: 0.9em;
+        }
+        
+        .form-actions {
+            margin: 20px 0;
+            text-align: center;
+        }
+        
+        .btn-primary {
+            background: #003300;
+            border-color: #0f0;
+            padding: 10px 20px;
+        }
+        
+        .btn-secondary {
+            background: #333;
+            border-color: #666;
+            padding: 10px 20px;
+        }
+        
+        .image-preview {
+            margin: 10px 0;
+            text-align: center;
+        }
+        
+        .image-preview img {
+            max-width: 300px;
+            max-height: 200px;
+            border: 1px solid #333;
+        }
+    </style>
 </head>
 <body>
     <header>
@@ -15,15 +118,15 @@
         </nav>
     </header>
 
-    <main class="create-post">
+    <main>
         <div class="form-container">
             <h2>Create New Thread</h2>
             
-            <form action="/submit-post" method="POST" enctype="multipart/form-data" class="post-form">
+            <form action="/submit-post" method="POST" enctype="multipart/form-data">
                 <div class="form-group">
                     <label for="name">Name (optional):</label>
                     <input type="text" id="name" name="name" placeholder="Anonymous" maxlength="50">
-                    <small>Leave empty to use a random Rick & Morty character name</small>
+                    <small>Leave empty to post as Anonymous</small>
                 </div>
 
                 <div class="form-group">
@@ -39,7 +142,7 @@
                 <div class="form-group">
                     <label for="file">Image (optional):</label>
                     <input type="file" id="file" name="file" accept="image/*">
-                    <small>Supported formats: JPG, PNG, GIF. Max size: 10MB</small>
+                    <small>Max size: 10MB</small>
                 </div>
 
                 <div class="form-actions">
@@ -47,111 +150,61 @@
                     <button type="reset" class="btn btn-secondary">Clear Form</button>
                 </div>
             </form>
-
-            <div class="avatar-preview" id="avatarPreview" style="display: none;">
-                <h3>Your Avatar Preview</h3>
-                <div class="avatar-display">
-                    <img id="previewAvatar" src="" alt="Your avatar">
-                    <p id="previewName"></p>
-                    <button type="button" class="btn btn-small" onclick="getNewAvatar()">Get Different Avatar</button>
-                </div>
-            </div>
         </div>
     </main>
 
     <script>
-        // Get and display random avatar on page load
-        document.addEventListener('DOMContentLoaded', function() {
-            getRandomAvatar();
-        });
-
-        function getRandomAvatar() {
-            fetch('/avatar/random')
-                .then(response => response.json())
-                .then(data => {
-                    if (data && data.url) {
-                        document.getElementById('previewAvatar').src = data.url;
-                        document.getElementById('previewName').textContent = data.name;
-                        document.getElementById('avatarPreview').style.display = 'block';
-                        
-                        // If name field is empty, suggest the API name
-                        const nameInput = document.getElementById('name');
-                        if (!nameInput.value) {
-                            nameInput.placeholder = data.name;
-                        }
-                    }
-                })
-                .catch(error => {
-                    console.error('Error fetching avatar:', error);
-                });
-        }
-
-        function getNewAvatar() {
-            getRandomAvatar();
-        }
-
-        // File upload preview
+        // Simple file preview
         document.getElementById('file').addEventListener('change', function(e) {
             const file = e.target.files[0];
             if (file) {
-                // Check file size (10MB limit)
+                // Check file size
                 if (file.size > 10 * 1024 * 1024) {
                     alert('File size must be less than 10MB');
                     this.value = '';
                     return;
                 }
 
-                // Preview image
+                // Create preview
                 const reader = new FileReader();
                 reader.onload = function(e) {
-                    // Remove existing preview if any
+                    // Remove existing preview
                     const existingPreview = document.querySelector('.image-preview');
                     if (existingPreview) {
                         existingPreview.remove();
                     }
 
-                    // Create preview
+                    // Add new preview
                     const preview = document.createElement('div');
                     preview.className = 'image-preview';
                     preview.innerHTML = `
-                        <img src="${e.target.result}" alt="Image preview">
-                        <button type="button" onclick="removeImagePreview()" class="btn-small">Remove</button>
+                        <img src="${e.target.result}" alt="Preview">
+                        <br>
+                        <button type="button" onclick="this.parentElement.remove()" class="btn">Remove Image</button>
                     `;
                     
-                    document.querySelector('.form-group:has(input[type="file"])').appendChild(preview);
+                    document.querySelector('.form-group:last-child').after(preview);
                 };
                 reader.readAsDataURL(file);
             }
         });
 
-        function removeImagePreview() {
-            document.getElementById('file').value = '';
-            const preview = document.querySelector('.image-preview');
-            if (preview) {
-                preview.remove();
-            }
-        }
-
-        // Form validation
-        document.querySelector('.post-form').addEventListener('submit', function(e) {
+        // Simple form validation
+        document.querySelector('form').addEventListener('submit', function(e) {
             const subject = document.getElementById('subject').value.trim();
             const comment = document.getElementById('comment').value.trim();
 
-            if (!subject || !comment) {
+            if (!subject) {
                 e.preventDefault();
-                alert('Subject and message are required!');
+                alert('Subject is required!');
+                document.getElementById('subject').focus();
                 return;
             }
 
-            if (subject.length > 100) {
+            if (!comment) {
                 e.preventDefault();
-                alert('Subject must be 100 characters or less!');
-                return;
-            }
-
-            if (comment.length > 2000) {
-                e.preventDefault();
-                alert('Message must be 2000 characters or less!');
+                alert('Message is required!');
+                document.getElementById('comment').focus();
                 return;
             }
         });

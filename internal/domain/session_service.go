@@ -4,6 +4,7 @@ import (
 	"1337B04RD/internal/domain/model"
 	"1337B04RD/internal/ports/inbound"
 	"1337B04RD/internal/ports/outbound"
+	"1337B04RD/pkg/logger"
 	"context"
 	"fmt"
 	"time"
@@ -56,6 +57,7 @@ func (s *sessionService) GetSession(ctx context.Context, id string) (model.Sessi
 }
 
 func (s *sessionService) UpdateUsername(ctx context.Context, id string, newUsername string) error {
+	logger.Debug("UpdateUsername service called")
 	session := model.Session{
 		ID:       id,
 		Username: newUsername,

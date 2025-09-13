@@ -24,8 +24,7 @@ COPY --from=builder /app/app .
 # Копируем шаблоны (если есть)
 COPY --from=builder /app/templates ./templates
 
-# Копируем статические файлы (если есть)
-COPY --from=builder /app/static ./static
+
 
 # Добавляем сертификаты для HTTPS-запросов
 RUN apk --no-cache add ca-certificates

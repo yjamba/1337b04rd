@@ -4,7 +4,122 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Archive - 1337B04RD</title>
-    <link rel="stylesheet" href="/static/style.css">
+    <style>
+        body { 
+            background: #000; 
+            color: #0f0; 
+            font-family: 'Courier New', monospace; 
+            margin: 20px; 
+            line-height: 1.4;
+        }
+        
+        h1 { 
+            color: #0f0; 
+            border-bottom: 1px solid #333; 
+            padding-bottom: 10px;
+            margin-bottom: 5px;
+        }
+        
+        nav { 
+            margin: 15px 0; 
+        }
+        
+        .btn {
+            color: #0f0;
+            text-decoration: none;
+            border: 1px solid #333;
+            padding: 5px 10px;
+            margin-right: 10px;
+            display: inline-block;
+        }
+        
+        .btn:hover {
+            background: #0f0;
+            color: #000;
+            border-color: #0f0;
+        }
+        
+        .thread { 
+            border: 1px solid #333; 
+            padding: 15px; 
+            margin: 15px 0; 
+            background: #111;
+        }
+        
+        .thread.archived { 
+            border-color: #f00; 
+            background: #1a0000;
+        }
+        
+        .thread h3 {
+            margin: 0 0 10px 0;
+            color: #0f0;
+        }
+        
+        .thread h3 a {
+            color: inherit;
+            text-decoration: none;
+        }
+        
+        .thread h3 a:hover {
+            text-decoration: underline;
+        }
+        
+        .thread-meta {
+            color: #666;
+            font-size: 0.9em;
+            margin-bottom: 10px;
+        }
+        
+        .thread-content {
+            margin: 10px 0;
+            color: #ccc;
+        }
+        
+        .thread img {
+            max-width: 300px;
+            max-height: 200px;
+            border: 1px solid #333;
+            margin: 10px 0;
+            cursor: pointer;
+        }
+        
+        .thread img.expanded {
+            max-width: 90%;
+            max-height: none;
+        }
+        
+        footer {
+            margin-top: 30px;
+            padding-top: 10px;
+            border-top: 1px solid #333;
+            color: #666;
+            text-align: center;
+        }
+        
+        .no-posts {
+            text-align: center;
+            padding: 40px;
+            color: #666;
+        }
+        
+        .badge {
+            padding: 2px 6px;
+            border-radius: 3px;
+            font-size: 0.8em;
+            margin-left: 10px;
+        }
+        
+        .live-badge {
+            background: #003300;
+            color: #0f0;
+        }
+        
+        .archived-badge {
+            background: #330000;
+            color: #f00;
+        }
+    </style>
 </head>
 <body>
     <header>
@@ -16,26 +131,30 @@
         </nav>
     </header>
 
-    <main class="archive">
+    <main>
         {{if .}}
             <div class="archive-stats">
                 <p>Total threads: {{len .}}</p>
             </div>
             
             {{range .}}
-            <div class="thread-card {{if .Archived}}archived{{end}}">
+            <div class="thread {{if .Archived}}archived{{end}}">
                 <div class="thread-header">
                     <h3>
+                        <a href="{{if .Archived}}/archive-post/{{.ID}}{{else}}/post/{{.ID}}{{end}}">
+                            {{.Title}}
+                        </a>
                         {{if .Archived}}
-                            <a href="/archive-post/{{.ID}}">{{.Title}}</a>
-                            <span class="archived-badge">ARCHIVED</span>
+                            <span class="badge archived-badge">ARCHIVED</span>
                         {{else}}
-                            <a href="/post/{{.ID}}">{{.Title}}</a>
-                            <span class="live-badge">LIVE</span>
+                            <span class="badge live-badge">LIVE</span>
                         {{end}}
                     </h3>
-                    <span class="thread-id">#{{.ID}}</span>
-                    <time>{{.CreatedAt.Format "2006-01-02 15:04"}}</time>
+                    <div class="thread-meta">
+                        <span>#{{.ID}}</span> | 
+                        <time>{{.CreatedAt.Format "2006-01-02 15:04"}}</time> | 
+                        <span>Session: {{.SessionID}}</span>
+                    </div>
                 </div>
                 
                 {{if .ImageURL}}
@@ -45,14 +164,7 @@
                 {{end}}
                 
                 <div class="thread-content">
-                    <p>{{.Content | truncate 200}}</p>
-                </div>
-                
-                <div class="thread-stats">
-                    <span>Session: {{.SessionID | truncate 8}}</span>
-                    {{if .Archived}}
-                        <span class="archive-note">Read-only</span>
-                    {{end}}
+                    <p>{{.Content}}</p>
                 </div>
             </div>
             {{end}}
@@ -60,7 +172,7 @@
             <div class="no-posts">
                 <h2>No threads in archive</h2>
                 <p>Archive is empty. Create some threads first!</p>
-                <a href="/posts/new" class="btn btn-primary">Create Thread</a>
+                <a href="/posts/new" class="btn">Create Thread</a>
             </div>
         {{end}}
     </main>
@@ -77,38 +189,6 @@
                 img.classList.add('expanded');
             }
         }
-
-        // Add search functionality
-        function addSearchBox() {
-            const header = document.querySelector('header nav');
-            const searchBox = document.createElement('div');
-            searchBox.className = 'search-box';
-            searchBox.innerHTML = `
-                <input type="text" id="searchThreads" placeholder="Search threads..." onkeyup="filterThreads()">
-            `;
-            header.appendChild(searchBox);
-        }
-
-        function filterThreads() {
-            const searchTerm = document.getElementById('searchThreads').value.toLowerCase();
-            const threads = document.querySelectorAll('.thread-card');
-            
-            threads.forEach(thread => {
-                const title = thread.querySelector('h3 a').textContent.toLowerCase();
-                const content = thread.querySelector('.thread-content p').textContent.toLowerCase();
-                
-                if (title.includes(searchTerm) || content.includes(searchTerm)) {
-                    thread.style.display = 'block';
-                } else {
-                    thread.style.display = 'none';
-                }
-            });
-        }
-
-        // Initialize search on page load
-        document.addEventListener('DOMContentLoaded', function() {
-            addSearchBox();
-        });
     </script>
 </body>
 </html>

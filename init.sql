@@ -31,7 +31,8 @@ CREATE TABLE posts (
     image_url TEXT,
     created_at TIMESTAMP DEFAULT NOW(),
     updated_at TIMESTAMP DEFAULT NOW(),
-    archived BOOLEAN DEFAULT false
+    archived BOOLEAN DEFAULT false,
+    expires_at TIMESTAMP
 );
 
 -- Комментарии (ИСПРАВЛЕНО: reply_to_comment_id может быть NULL)
@@ -81,7 +82,7 @@ VALUES
 INSERT INTO posts (id, session_id, title, content, image_url, archived)
 VALUES
     ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', '11111111-1111-1111-1111-111111111111', 'Hello World', 'This is my first post!', NULL, false),
-    ('bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', '22222222-2222-2222-2222-222222222222', 'Second Post', 'Some interesting content.', 'https://example.com/image.jpg', false),
+    ('bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', '22222222-2222-2222-2222-222222222222', 'Second Post', 'Some interesting content.', 'https://giphy.com/gifs/firstwefeast-jets-new-york-ny-4R0EHwA0sWcI23GtqN', false),
     ('cccccccc-cccc-cccc-cccc-cccccccccccc', '33333333-3333-3333-3333-333333333333', 'Admin Post', 'Site rules and announcements.', NULL, true);
 
 INSERT INTO comments (id, post_id, session_id, text, reply_to_comment_id)

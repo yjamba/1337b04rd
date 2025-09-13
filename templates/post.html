@@ -4,7 +4,177 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{{.Title}} - 1337B04RD</title>
-    <link rel="stylesheet" href="/static/style.css">
+    <style>
+        body { 
+            background: #000; 
+            color: #0f0; 
+            font-family: 'Courier New', monospace; 
+            margin: 20px; 
+            line-height: 1.4;
+        }
+        
+        h1 { 
+            color: #0f0; 
+            border-bottom: 1px solid #333; 
+            padding-bottom: 10px;
+            margin-bottom: 5px;
+        }
+        
+        nav { 
+            margin: 15px 0; 
+        }
+        
+        .btn {
+            color: #0f0;
+            text-decoration: none;
+            border: 1px solid #333;
+            padding: 5px 10px;
+            margin-right: 10px;
+            display: inline-block;
+            cursor: pointer;
+        }
+        
+        .btn:hover {
+            background: #0f0;
+            color: #000;
+            border-color: #0f0;
+        }
+        
+        .post { 
+            border: 1px solid #333; 
+            padding: 15px; 
+            margin: 15px 0; 
+            background: #111;
+        }
+        
+        .post-header {
+            color: #666;
+            font-size: 0.9em;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        
+        .post-title {
+            color: #0f0;
+            margin: 0 0 10px 0;
+        }
+        
+        .post-content {
+            margin: 10px 0;
+            color: #ccc;
+        }
+        
+        .comment-form {
+            border: 1px solid #333;
+            padding: 15px;
+            margin: 20px 0;
+            background: #111;
+        }
+        
+        textarea {
+            background: #000;
+            color: #0f0;
+            border: 1px solid #333;
+            padding: 8px;
+            width: 100%;
+            font-family: 'Courier New', monospace;
+            resize: vertical;
+            min-height: 80px;
+        }
+        
+        textarea:focus {
+            outline: 1px solid #0f0;
+        }
+        
+        .btn-primary {
+            background: #003300;
+            border-color: #0f0;
+            padding: 8px 16px;
+        }
+        
+        .btn-small {
+            padding: 2px 6px;
+            font-size: 0.8em;
+            background: #333;
+            border: 1px solid #666;
+        }
+        
+        .btn-small:hover {
+            background: #0f0;
+            color: #000;
+            border-color: #0f0;
+        }
+        
+        .comment {
+            border: 1px solid #333;
+            padding: 10px;
+            margin: 10px 0;
+            background: #111;
+        }
+        
+        .comment-header {
+            color: #666;
+            font-size: 0.9em;
+            margin-bottom: 5px;
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 5px;
+        }
+        
+        .reply-to {
+            color: #666;
+            font-style: italic;
+            font-size: 0.9em;
+            margin-top: 5px;
+            padding: 3px;
+            border-left: 2px solid #0f0;
+            background: #1a1a1a;
+        }
+        
+        .no-comments {
+            color: #666;
+            text-align: center;
+            padding: 20px;
+        }
+        
+        .error {
+            color: #f00;
+        }
+        
+        .reply-indicator {
+            display: none;
+            margin-bottom: 10px;
+            padding: 8px;
+            background: #1a1a1a;
+            border: 1px solid #333;
+            color: #0f0;
+        }
+        
+        .reply-indicator button {
+            margin-left: 10px;
+            padding: 2px 5px;
+        }
+        
+        footer {
+            margin-top: 30px;
+            padding-top: 10px;
+            border-top: 1px solid #333;
+            color: #666;
+            text-align: center;
+        }
+        
+        .avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            border: 2px solid #0f0;
+            margin-right: 10px;
+        }
+    </style>
 </head>
 <body>
     <header>
@@ -16,19 +186,14 @@
         </nav>
     </header>
 
-    <main class="post-view">
+    <main>
         <!-- Original Post -->
-        <div class="post original-post">
+        <div class="post">
             <div class="post-header">
-                <div class="user-info">
-                    <img src="{{.AvatarURL}}" alt="{{.UserName}} avatar" class="avatar">
-                    <span class="username">{{.UserName}}</span>
-                </div>
-                <div class="post-meta">
-                    <!-- Убрал onclick с ID поста -->
-                    <span class="post-id">#{{.PostID}}</span>
-                    <time>{{.DataTime}}</time>
-                </div>
+                <img src="{{.AvatarURL}}" alt="avatar" class="avatar">
+                <span>User: {{.UserName}}</span> | 
+                <span>ID: #{{.PostID}}</span> | 
+                <span>Time: {{.DataTime}}</span>
             </div>
             
             <h2 class="post-title">{{.Title}}</h2>
@@ -36,8 +201,9 @@
             <div class="post-content">
                 <p>{{.Content}}</p>
             </div>
+           
         </div>
-
+        </main>
         <!-- Comments Section -->
         <div class="comments-section">
             <h3>Comments</h3>
@@ -46,10 +212,14 @@
             <div class="comment-form">
                 <form id="commentForm">
                     <input type="hidden" name="post_id" value="{{.PostID}}">
-                    <div class="reply-indicator" id="replyIndicator" style="display: none;">
-                        Replying to: <span id="replyTarget"></span>
+                    
+                    <!-- Индикатор ответа -->
+                    <div id="replyIndicator" class="reply-indicator">
+                        <span>Replying to comment #</span>
+                        <span id="replyTarget"></span>
                         <button type="button" onclick="cancelReply()" class="btn-small">Cancel</button>
                     </div>
+                    
                     <textarea name="comment" placeholder="Add a comment..." required maxlength="1000"></textarea>
                     <button type="submit" class="btn btn-primary">Post Comment</button>
                 </form>
@@ -57,28 +227,17 @@
 
             <!-- Comments List -->
             <div id="comments-list">
-                <!-- Comments will be loaded here via JavaScript -->
+                <!-- Comments will be loaded here -->
             </div>
         </div>
     </main>
 
+    <footer>
+        <p>1337B04RD - Anonymous Imageboard | Posts are automatically archived after inactivity</p>
+    </footer>
+
     <script>
         let replyingTo = null;
-
-        function replyTo(targetId) {
-            // Проверяем, что это не ID поста (длина UUID обычно 36 символов)
-            if (targetId && targetId.length === 36) {
-                replyingTo = targetId;
-                document.getElementById('replyIndicator').style.display = 'block';
-                document.getElementById('replyTarget').textContent = '#' + targetId;
-                document.querySelector('textarea[name="comment"]').focus();
-            }
-        }
-
-        function cancelReply() {
-            replyingTo = null;
-            document.getElementById('replyIndicator').style.display = 'none';
-        }
 
         function loadComments() {
             fetch(`/posts/{{.PostID}}/comments`)
@@ -92,14 +251,18 @@
                         commentsList.innerHTML = comments.map(comment => `
                             <div class="comment">
                                 <div class="comment-header">
-                                    <img src="${comment.avatar_url}" alt="avatar" class="avatar" style="width:24px;height:24px;border-radius:50%;margin-right:6px;">
-                                    <span class="username" onclick="replyTo('${comment.id}')">#${comment.username}(${comment.id})</span>
-                                    <time>${new Date(comment.created_at).toLocaleString()}</time>
+                                    <img src="${comment.avatar_url || '/static/default-avatar.png'}" alt="avatar" class="avatar">
+                                    <span>User: ${comment.username}</span> | 
+                                    <span>ID: #${comment.id}</span> | 
+                                    <span>Time: ${new Date(comment.created_at).toLocaleString()}</span>
+                                    <button onclick="startReply('${comment.id}', '${comment.username}')" class="btn btn-small">
+                                        Reply
+                                    </button>
                                 </div>
                                 <div class="comment-content">
-                                    <p>${escapeHTML(comment.text)}</p>
+                                    <p>${comment.text}</p>
                                     ${comment.reply_to_comment_id ? 
-                                        `<small class="reply-to">Reply to #${comment.reply_to_comment_id}</small>` : ''}
+                                        `<div class="reply-to">Reply to comment #${comment.reply_to_comment_id}</div>` : ''}
                                 </div>
                             </div>
                         `).join('');
@@ -109,8 +272,21 @@
                 })
                 .catch(error => {
                     console.error('Error loading comments:', error);
-                    document.getElementById('comments-list').innerHTML = '<p class="error">Error loading comments.</p>';
+                    commentsList.innerHTML = '<p class="error">Error loading comments.</p>';
                 });
+        }
+
+        function startReply(commentId, username) {
+            replyingTo = commentId;
+            
+            document.getElementById('replyIndicator').style.display = 'block';
+            document.getElementById('replyTarget').textContent = `#${commentId} (${username})`;
+            document.querySelector('textarea[name="comment"]').focus();
+        }
+
+        function cancelReply() {
+            replyingTo = null;
+            document.getElementById('replyIndicator').style.display = 'none';
         }
 
         function escapeHTML(str) {
@@ -123,26 +299,20 @@
             }[m]));
         }
 
-        // Load comments on page load
-        document.addEventListener('DOMContentLoaded', loadComments);
-
         // Handle comment form submission
         document.getElementById('commentForm').addEventListener('submit', function(e) {
             e.preventDefault();
             
             const formData = {
                 post_id: this.querySelector('input[name="post_id"]').value,
-                comment: this.querySelector('textarea[name="comment"]').value
+                comment: this.querySelector('textarea[name="comment"]').value.trim(),
+                reply_to: replyingTo
             };
-            
-            // Добавляем reply_to только если это ответ на комментарий
-            // и убеждаемся что это не ID поста
-            if (replyingTo && replyingTo !== '{{.PostID}}') {
-                formData.reply_to = replyingTo;
-                console.log('Replying to comment:', replyingTo);
-            }
 
-            console.log('Submitting comment:', formData);
+            if (!formData.comment) {
+                alert('Please enter a comment');
+                return;
+            }
 
             fetch('/comments', {
                 method: 'POST',
@@ -152,25 +322,22 @@
                 body: JSON.stringify(formData)
             })
             .then(response => {
-                if (!response.ok) {
-                    throw new Error('Server error: ' + response.status);
-                }
+                if (!response.ok) throw new Error('Server error: ' + response.status);
                 return response.json();
             })
             .then(data => {
-                console.log('Comment created:', data);
-                if (data.id) {
-                    // Clear form and reload comments
-                    this.reset();
-                    cancelReply();
-                    loadComments();
-                }
+                this.reset();
+                cancelReply();
+                loadComments();
             })
             .catch(error => {
                 console.error('Error posting comment:', error);
                 alert('Error posting comment. Please try again.');
             });
         });
+
+        // Load comments on page load
+        document.addEventListener('DOMContentLoaded', loadComments);
     </script>
 </body>
 </html>

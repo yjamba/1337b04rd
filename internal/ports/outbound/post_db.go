@@ -11,4 +11,5 @@ import (
 		Delete(ctx context.Context, id string) error
 		ListActivePosts(ctx context.Context, limit, offset int) ([]model.Post, error)
 		ListAllPosts(ctx context.Context, limit, offset int) ([]model.Post, error) // Added this method
+		Update(ctx context.Context, post model.Post) error
 	}

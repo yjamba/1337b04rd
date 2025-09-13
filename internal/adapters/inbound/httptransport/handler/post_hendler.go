@@ -4,6 +4,7 @@ import (
 	"1337B04RD/internal/adapters/outbound/rickandmorty"
 	"1337B04RD/internal/domain/model"
 	"1337B04RD/internal/ports/inbound"
+	"1337B04RD/pkg/logger"
 	"1337B04RD/templates"
 	"encoding/json"
 	"fmt"
@@ -26,11 +27,9 @@ func NewPostHandler(service inbound.PostService, svcSession inbound.SessionServi
 }
 
 func (p *PostHandler) ServeArchivePostHTML(w http.ResponseWriter, r *http.Request) {
-	idStr := r.URL.Query().Get("id") // или r.PathValue("id") если есть роутер с методом PathValue
-	if idStr == "" {
-		http.Error(w, "Post ID is required", http.StatusBadRequest)
-		return
-	}
+	fmt.Println("servearchive handler called")
+	 // или r.PathValue("id") если есть роутер с методом PathValue
+	
 
 	// Получаем пост
 	post, err := p.service.GetByID(r.Context(), r.PathValue("id"))
@@ -71,7 +70,7 @@ func (p *PostHandler) ServeArchivePostHTML(w http.ResponseWriter, r *http.Reques
 }
 
 func (p *PostHandler) ServePostHTML(w http.ResponseWriter, r *http.Request) {
-
+	logger.Debug("SERVEPOST handler called")
 	post, err := p.service.GetByID(r.Context(), r.PathValue("id"))
 	if err != nil {
 		showErrorPage(w, http.StatusNotFound, "Post not found")
@@ -110,6 +109,7 @@ func (p *PostHandler) ServePostHTML(w http.ResponseWriter, r *http.Request) {
 
 // CreatePost with Rick and Morty avatar integration
 func (p *PostHandler) CreatePost(w http.ResponseWriter, r *http.Request) {
+	logger.Debug("CreatePOst handler called")
 	err := r.ParseMultipartForm(10 << 20) // 10 MB max
 	if err != nil {
 		http.Error(w, "Unable to parse form", http.StatusBadRequest)
@@ -176,6 +176,7 @@ func (p *PostHandler) CreatePost(w http.ResponseWriter, r *http.Request) {
 }
 
 func (p *PostHandler) ListPost(w http.ResponseWriter, r *http.Request) {
+	fmt.Println("LISTPOST handler called")
 	offset := 0
 	limit := 10
 
@@ -207,7 +208,7 @@ func (p *PostHandler) GetRandomAvatar(w http.ResponseWriter, r *http.Request) {
 }
 
 func (p *PostHandler) GetPost(w http.ResponseWriter, r *http.Request) {
-
+	fmt.Println("GETPOST handler called")
 	post, err := p.service.GetByID(r.Context(), r.PathValue("id"))
 	if err != nil {
 		http.Error(w, "Post not found", http.StatusNotFound)
@@ -259,6 +260,7 @@ func (p *PostHandler) DeletePost(w http.ResponseWriter, r *http.Request) {
 
 // GetPostAuthorAvatar возвращает информацию об авторе поста и его аватаре
 func (p *PostHandler) GetPostAuthorAvatar(w http.ResponseWriter, r *http.Request) {
+	logger.Debug("getAVAtar handler called")
 	postID := r.PathValue("id")
 	if postID == "" {
 		http.Error(w, "Post ID is required", http.StatusBadRequest)
@@ -308,6 +310,7 @@ func showErrorPage(w http.ResponseWriter, code int, message string) {
 }
 
 func (h *PostHandler) CreatePostFromForm(w http.ResponseWriter, r *http.Request) {
+	logger.Debug("FromFORM handler called")
 	ctx := r.Context()
 
 	// Получаем сессию из middleware

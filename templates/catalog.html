@@ -4,7 +4,105 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>1337B04RD - Hacker Board</title>
-    <link rel="stylesheet" href="/static/style.css">
+    <style>
+        body { 
+            background: #000; 
+            color: #0f0; 
+            font-family: 'Courier New', monospace; 
+            margin: 20px; 
+            line-height: 1.4;
+        }
+        
+        h1 { 
+            color: #0f0; 
+            border-bottom: 1px solid #333; 
+            padding-bottom: 10px;
+            margin-bottom: 5px;
+        }
+        
+        nav { 
+            margin: 15px 0; 
+        }
+        
+        .btn {
+            color: #0f0;
+            text-decoration: none;
+            border: 1px solid #333;
+            padding: 5px 10px;
+            margin-right: 10px;
+            display: inline-block;
+        }
+        
+        .btn:hover {
+            background: #0f0;
+            color: #000;
+            border-color: #0f0;
+        }
+        
+        .thread { 
+            border: 1px solid #333; 
+            padding: 15px; 
+            margin: 15px 0; 
+            background: #111;
+        }
+        
+        .thread h3 {
+            margin: 0 0 10px 0;
+            color: #0f0;
+        }
+        
+        .thread h3 a {
+            color: inherit;
+            text-decoration: none;
+        }
+        
+        .thread h3 a:hover {
+            text-decoration: underline;
+        }
+        
+        .thread-meta {
+            color: #666;
+            font-size: 0.9em;
+            margin-bottom: 10px;
+        }
+        
+        .thread-content {
+            margin: 10px 0;
+            color: #ccc;
+        }
+        
+        .thread img {
+            max-width: 300px;
+            max-height: 200px;
+            border: 1px solid #333;
+            margin: 10px 0;
+            cursor: pointer;
+        }
+        
+        .thread img.expanded {
+            max-width: 90%;
+            max-height: none;
+        }
+        
+        footer {
+            margin-top: 30px;
+            padding-top: 10px;
+            border-top: 1px solid #333;
+            color: #666;
+            text-align: center;
+        }
+        
+        .no-posts {
+            text-align: center;
+            padding: 40px;
+            color: #666;
+        }
+        
+        .btn-primary {
+            background: #003300;
+            border-color: #0f0;
+        }
+    </style>
 </head>
 <body>
     <header>
@@ -16,14 +114,17 @@
         </nav>
     </header>
 
-    <main class="catalog">
+    <main>
         {{if .}}
             {{range .}}
-            <div class="thread-card">
+            <div class="thread">
                 <div class="thread-header">
                     <h3><a href="/post/{{.ID}}">{{.Title}}</a></h3>
-                    <span class="thread-id">#{{.ID}}</span>
-                    <time>{{.CreatedAt.Format "2006-01-02 15:04"}}</time>
+                    <div class="thread-meta">
+                        <span>#{{.ID}}</span> | 
+                        <time>{{.CreatedAt.Format "2006-01-02 15:04"}}</time> | 
+                        <span>Session: {{.SessionID}}</span>
+                    </div>
                 </div>
                 
                 {{if .ImageURL}}
@@ -33,11 +134,7 @@
                 {{end}}
                 
                 <div class="thread-content">
-                    <p>{{.Content | truncate 200}}</p>
-                </div>
-                
-                <div class="thread-stats">
-                    <span>Session: {{.SessionID | truncate 8}}</span>
+                    <p>{{.Content}}</p>
                 </div>
             </div>
             {{end}}

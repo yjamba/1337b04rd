@@ -57,6 +57,9 @@ func (s *commentService) AddComment(ctx context.Context, comm model.Comment) (st
 		return "", errors.New("you are commenting too fast, wait a few seconds")
 	}
 
+
+	
+
 	// Создание комментария
 	fmt.Println("Calling repo.Create...")
 	id, err := s.repo.Create(ctx, comm)

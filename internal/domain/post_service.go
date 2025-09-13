@@ -103,7 +103,7 @@ func (s *PostService) ListActivePosts(ctx context.Context) ([]model.Post, error)
 
 func (s *PostService) ListAllPosts(ctx context.Context) ([]model.Post, error) {
 	fmt.Println("=== ListAllePosts CALLED ===")
-	posts, err := s.repo.ListActivePosts(ctx, 100, 0) // для архива больше постов
+	posts, err := s.repo.ListAllPosts(ctx, 100, 0) // для архива больше постов
 	if err != nil {
 		return nil, err
 	}
@@ -120,6 +120,7 @@ func (s *PostService) CreateFromForm(
 	file multipart.File,
 	fileHeader *multipart.FileHeader,
 ) error {
+	logger.Debug("CreateFromForm called")
 	var imageURL string
 	var err error
 

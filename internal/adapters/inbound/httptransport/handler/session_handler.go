@@ -2,6 +2,7 @@ package handler
 
 import (
 	"1337B04RD/internal/ports/inbound"
+	"1337B04RD/pkg/logger"
 	"encoding/json"
 	"net/http"
 	"time"
@@ -48,7 +49,7 @@ func (h *SessionHandler) CreateSession(w http.ResponseWriter, r *http.Request) {
 
 // Получение сессии по ID
 func (h *SessionHandler) GetSession(w http.ResponseWriter, r *http.Request) {
-
+	logger.Debug("getSession handler")
 	session, err := h.service.GetSession(r.Context(), r.PathValue("id"))
 	if err != nil {
 		http.Error(w, "session not found", http.StatusNotFound)

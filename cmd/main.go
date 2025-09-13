@@ -21,6 +21,7 @@ import (
 	"os/signal"
 	"strconv"
 	"syscall"
+	"time"
 )
 
 func main() {
@@ -55,6 +56,7 @@ func main() {
 	sessionRepo := postgres.NewSessionRepository(pool)
 
 	// Сервисы - исправлен тип avatarProvider (убрано разыменование)
+	archiver := domain.NewArchiverService(postRepo, commentRepo, 30*time.Second)
 	postService := domain.NewPostService(postRepo, storage, sessionRepo, commentRepo, avatarProvider)
 	commentService := domain.NewCommentService(commentRepo)
 	sessionService := domain.NewSessionService(sessionRepo, avatarProvider)
@@ -102,16 +104,15 @@ func main() {
 			showErrorPage(w, http.StatusInternalServerError, "Failed to load archive")
 			return
 		}
+		fmt.Println("Archive handler posts:", len(posts))
+		for _, p := range posts {
+			fmt.Println("->", p.ID, p.Title, p.Archived)
+		}
 		templates.Render(w, "archive.html", posts)
 	}))
 
 	mux.Handle("GET /posts/new", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		templates.Render(w, "create-post.html", nil)
-	}))
-
-	// Страница выбора аватара
-	mux.Handle("GET /avatar-selector", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		templates.Render(w, "avatar-selector.html", nil)
 	}))
 
 	// Обработка формы создания поста
@@ -125,6 +126,7 @@ func main() {
 
 		subject := r.FormValue("subject")
 		comment := r.FormValue("comment")
+		newUsername := r.FormValue("name")
 		file, fileHeader, _ := r.FormFile("file")
 
 		// Получаем сессию из контекста (после применения middleware)
@@ -134,6 +136,15 @@ func main() {
 			return
 		}
 		session := sessVal.(*model.Session)
+
+		// Обновляем имя пользователя, если оно изменилось
+		if newUsername != "" && newUsername != session.Username {
+			if err := sessionService.UpdateUsername(r.Context(), session.ID, newUsername); err != nil {
+				showErrorPage(w, http.StatusInternalServerError, "Failed to update username: "+err.Error())
+				return
+			}
+			session.Username = newUsername // чтобы использовать в CreateFromForm
+		}
 
 		// Используем реальный session ID вместо "temp-session-id"
 		err = postService.CreateFromForm(r.Context(), session.ID, subject, comment, file, fileHeader)
@@ -155,6 +166,8 @@ func main() {
 
 	// Сервер
 	srv := httptransport.NewServer(cfg.Port, handlerWithSession)
+
+	archiver.Start(context.Background())
 
 	logger.Info("Server starting on port " + strconv.Itoa(cfg.Port))
 	logger.Info("Available avatar endpoints:")

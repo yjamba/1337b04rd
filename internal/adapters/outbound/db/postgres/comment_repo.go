@@ -4,7 +4,6 @@ import (
 	"1337B04RD/internal/domain/model"
 	"context"
 	"fmt"
-	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -144,26 +143,19 @@ func (r *PostgresCommentRepo) PostExists(ctx context.Context, postID string) (bo
 }
 
 func (r *PostgresCommentRepo) LastCommentTime(ctx context.Context, sessionID, postID string) (time.Time, error) {
-	fmt.Printf("LastCommentTime for sessionID: %s, postID: %s\n", sessionID, postID)
 	query := `
-        SELECT created_at FROM comments 
-        WHERE session_id = $1 AND post_id = $2 
-        ORDER BY created_at DESC 
-        LIMIT 1`
+	SELECT COALESCE(MAX(created_at), '0001-01-01') 
+	FROM comments 
+	WHERE post_id = $1
+`
 
-	var lastTime time.Time
-	err := r.pool.QueryRow(ctx, query, sessionID, postID).Scan(&lastTime)
+	var lastCommentTime time.Time
+	err := r.pool.QueryRow(ctx, query, postID).Scan(&lastCommentTime)
 	if err != nil {
-		// Проверяем что это действительно "no rows", а не другая ошибка
-		if strings.Contains(err.Error(), "no rows") {
-			fmt.Println("LastCommentTime: no previous comments found")
-			return time.Time{}, nil
-		}
-		fmt.Printf("LastCommentTime error: %v\n", err)
 		return time.Time{}, err
 	}
-	fmt.Printf("LastCommentTime found: %v\n", lastTime)
-	return lastTime, nil
+
+	return lastCommentTime, nil
 }
 
 func (r *PostgresCommentRepo) CanUserDelete(ctx context.Context, commentID, userID string) (bool, error) {
