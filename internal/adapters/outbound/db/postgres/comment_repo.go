@@ -1,10 +1,11 @@
 package postgres
 
 import (
-	"1337B04RD/internal/domain/model"
 	"context"
 	"fmt"
 	"time"
+
+	"1337B04RD/internal/domain/model"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -44,7 +45,6 @@ func (r *PostgresCommentRepo) Create(ctx context.Context, comment model.Comment)
 		comment.CreatedAt,
 		comment.UpdatedAt,
 	).Scan(&returnedID)
-
 	if err != nil {
 		fmt.Printf("Create error: %v\n", err)
 		return "", err
@@ -73,7 +73,6 @@ func (r *PostgresCommentRepo) GetByID(ctx context.Context, id string) (model.Com
 		&comment.CreatedAt,
 		&comment.UpdatedAt,
 	)
-
 	if err != nil {
 		return model.Comment{}, err
 	}
@@ -170,4 +169,17 @@ func (r *PostgresCommentRepo) CanUserDelete(ctx context.Context, commentID, user
 	var canDelete bool
 	err := r.pool.QueryRow(ctx, query, commentID, userID).Scan(&canDelete)
 	return canDelete, err
+}
+
+const updatePostTime = `
+update posts set updated_at = NOW() where id = $1
+`
+
+func (r *PostgresCommentRepo) UpdateLastAction(ctx context.Context, id string) error {
+	_, err := r.pool.Exec(ctx, updatePostTime, id)
+	if err != nil {
+		fmt.Printf("Update error: %v\n", err)
+		return fmt.Errorf("failed to update post: %w", err)
+	}
+	return nil
 }

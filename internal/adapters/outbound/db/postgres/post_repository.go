@@ -1,10 +1,11 @@
 package postgres
 
 import (
-	"1337B04RD/internal/domain/model"
 	"context"
 	"fmt"
 	"time"
+
+	"1337B04RD/internal/domain/model"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -162,7 +163,6 @@ func (r *PostgresPostRepository) Update(ctx context.Context, post model.Post) er
 		post.ExpiresAt,
 		post.ID,
 	)
-
 	if err != nil {
 		fmt.Printf("Update error: %v\n", err)
 		return fmt.Errorf("failed to update post: %w", err)
@@ -174,4 +174,32 @@ func (r *PostgresPostRepository) Update(ctx context.Context, post model.Post) er
 
 	fmt.Printf("Successfully updated post: %s\n", post.ID)
 	return nil
+}
+
+const archivePost = `
+UPDATE posts p
+SET archived = TRUE,
+    updated_at = NOW()
+WHERE p.updated_at < NOW() - $1::interval
+  AND EXISTS (
+    SELECT 1 FROM comments c WHERE c.post_id = p.id
+)
+`
+
+func (q *PostgresPostRepository) ArchivePost(ctx context.Context, interval time.Duration) error {
+	_, err := q.pool.Exec(ctx, archivePost, interval)
+	return err
+}
+
+const deleteOldPosts = `
+DELETE FROM posts p
+WHERE p.updated_at < NOW() - $1::interval
+  AND NOT EXISTS (
+    SELECT 1 FROM comments c WHERE c.post_id = p.id
+)
+`
+
+func (q *PostgresPostRepository) DeleteOldPosts(ctx context.Context, interval time.Duration) error {
+	_, err := q.pool.Exec(ctx, deleteOldPosts, interval)
+	return err
 }

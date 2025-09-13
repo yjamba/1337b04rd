@@ -1,9 +1,10 @@
 package outbound
 
 import (
-	"1337B04RD/internal/domain/model"
 	"context"
 	"time"
+
+	"1337B04RD/internal/domain/model"
 )
 
 type CommentRepository interface {
@@ -16,4 +17,5 @@ type CommentRepository interface {
 	PostExists(ctx context.Context, postID string) (bool, error)
 	LastCommentTime(ctx context.Context, userID, postID string) (time.Time, error)
 	CanUserDelete(ctx context.Context, commentID, userID string) (bool, error)
+	UpdateLastAction(ctx context.Context, id string) error
 }

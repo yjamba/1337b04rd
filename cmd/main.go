@@ -1,6 +1,15 @@
 package main
 
 import (
+	"context"
+	"fmt"
+	"net/http"
+	"os"
+	"os/signal"
+	"strconv"
+	"syscall"
+	"time"
+
 	"1337B04RD/config"
 	"1337B04RD/internal/adapters/inbound/httptransport"
 	"1337B04RD/internal/adapters/inbound/httptransport/handler"
@@ -14,14 +23,6 @@ import (
 	"1337B04RD/internal/routes"
 	"1337B04RD/pkg/logger"
 	"1337B04RD/templates"
-	"context"
-	"fmt"
-	"net/http"
-	"os"
-	"os/signal"
-	"strconv"
-	"syscall"
-	"time"
 )
 
 func main() {
@@ -56,7 +57,7 @@ func main() {
 	sessionRepo := postgres.NewSessionRepository(pool)
 
 	// Сервисы - исправлен тип avatarProvider (убрано разыменование)
-	archiver := domain.NewArchiverService(postRepo, commentRepo, 30*time.Second)
+	archiver := domain.NewArchiverService(postRepo, commentRepo, 5*time.Second)
 	postService := domain.NewPostService(postRepo, storage, sessionRepo, commentRepo, avatarProvider)
 	commentService := domain.NewCommentService(commentRepo)
 	sessionService := domain.NewSessionService(sessionRepo, avatarProvider)

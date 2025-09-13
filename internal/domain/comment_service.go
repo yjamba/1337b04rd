@@ -1,13 +1,14 @@
 package domain
 
 import (
-	"1337B04RD/internal/domain/model"
-	"1337B04RD/internal/ports/inbound"
-	"1337B04RD/internal/ports/outbound"
 	"context"
 	"errors"
 	"fmt"
 	"time"
+
+	"1337B04RD/internal/domain/model"
+	"1337B04RD/internal/ports/inbound"
+	"1337B04RD/internal/ports/outbound"
 )
 
 type commentService struct {
@@ -17,6 +18,7 @@ type commentService struct {
 func NewCommentService(repo outbound.CommentRepository) inbound.CommentService {
 	return &commentService{repo: repo}
 }
+
 func (s *commentService) AddComment(ctx context.Context, comm model.Comment) (string, error) {
 	fmt.Printf("commentService.AddComment called: PostID=%s, SessionID=%s, Text=%s, ReplyTo=%v\n",
 		comm.PostID, comm.SessionID, comm.Text, comm.ReplyToCommentID)
@@ -57,14 +59,16 @@ func (s *commentService) AddComment(ctx context.Context, comm model.Comment) (st
 		return "", errors.New("you are commenting too fast, wait a few seconds")
 	}
 
-
-	
-
 	// Создание комментария
 	fmt.Println("Calling repo.Create...")
 	id, err := s.repo.Create(ctx, comm)
 	if err != nil {
 		fmt.Printf("Repo.Create error: %v\n", err)
+		return "", err
+	}
+	err = s.repo.UpdateLastAction(ctx, comm.PostID)
+	if err != nil {
+		fmt.Println("qweqweewqeqw")
 		return "", err
 	}
 
