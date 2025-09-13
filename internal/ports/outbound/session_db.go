@@ -1,8 +1,9 @@
 package outbound
 
 import (
-	"1337B04RD/internal/domain/model"
 	"context"
+
+	"1337B04RD/internal/domain/model"
 )
 
 type SessionRepository interface {

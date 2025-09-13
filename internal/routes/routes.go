@@ -1,8 +1,9 @@
 package routes
 
 import (
-	"1337B04RD/internal/adapters/inbound/httptransport/handler"
 	"net/http"
+
+	"1337B04RD/internal/adapters/inbound/httptransport/handler"
 )
 
 func SetupRoutes(
@@ -11,7 +12,6 @@ func SetupRoutes(
 	sessionHandler *handler.SessionHandler,
 	avatarHandler *handler.AvatarHandler, // Новый handler для аватаров
 ) *http.ServeMux {
-
 	mux := http.NewServeMux()
 
 	// ------------------- Session API -------------------

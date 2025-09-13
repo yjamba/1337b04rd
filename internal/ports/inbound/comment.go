@@ -1,8 +1,9 @@
 package inbound
 
 import (
-	"1337B04RD/internal/domain/model"
 	"context"
+
+	"1337B04RD/internal/domain/model"
 )
 
 // контракты для сервиса

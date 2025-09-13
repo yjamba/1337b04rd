@@ -1,17 +1,18 @@
 package domain
 
 import (
-	"1337B04RD/internal/adapters/outbound/rickandmorty"
-	"1337B04RD/internal/domain/model"
-	"1337B04RD/internal/ports/inbound"
-	"1337B04RD/internal/ports/outbound"
-	"1337B04RD/pkg/logger"
 	"bytes"
 	"context"
 	"errors"
 	"fmt"
 	"mime/multipart"
 	"time"
+
+	"1337B04RD/internal/adapters/outbound/rickandmorty"
+	"1337B04RD/internal/domain/model"
+	"1337B04RD/internal/ports/inbound"
+	"1337B04RD/internal/ports/outbound"
+	"1337B04RD/pkg/logger"
 )
 
 type PostService struct {
@@ -37,6 +38,7 @@ func NewPostService(
 		avatars:     avatars,
 	}
 }
+
 func (s *PostService) Create(ctx context.Context, post model.Post, image []byte) error {
 	// Валидация
 	if post.Title == "" {

@@ -1,11 +1,12 @@
 package postgres
 
 import (
-	"1337B04RD/internal/domain/model"
 	"context"
 	"database/sql"
 	"fmt"
 	"regexp"
+
+	"1337B04RD/internal/domain/model"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -33,7 +34,6 @@ func (r *SessionRepository) Create(ctx context.Context, session model.Session) (
 	err := r.pool.QueryRow(ctx, query,
 		session.Username, session.AvatarURL,
 		session.Role, session.CreatedAt, session.ExpiresAt).Scan(&id)
-
 	if err != nil {
 		return "", fmt.Errorf("failed to create session: %w", err)
 	}
@@ -60,7 +60,6 @@ func (r *SessionRepository) GetByID(ctx context.Context, id string) (model.Sessi
 	err := r.pool.QueryRow(ctx, query, id).Scan(
 		&session.ID, &session.Username, &session.AvatarURL,
 		&session.Role, &session.CreatedAt, &session.ExpiresAt)
-
 	if err != nil {
 		return model.Session{}, fmt.Errorf("failed to get session: %w", err)
 	}
@@ -111,7 +110,6 @@ func (r *SessionRepository) Update(ctx context.Context, session *model.Session) 
 		session.ExpiresAt,
 		session.ID,
 	)
-
 	if err != nil {
 		return fmt.Errorf("failed to update session: %w", err)
 	}

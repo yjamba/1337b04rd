@@ -1,14 +1,15 @@
 package handler
 
 import (
-	"1337B04RD/internal/domain/model"
-	"1337B04RD/internal/ports/inbound"
 	"bytes"
 	"encoding/json"
 	"fmt"
 	"io"
 	"net/http"
 	"time"
+
+	"1337B04RD/internal/domain/model"
+	"1337B04RD/internal/ports/inbound"
 )
 
 type CommentHandler struct {
@@ -88,7 +89,6 @@ func (h *CommentHandler) AddComment(w http.ResponseWriter, r *http.Request) {
 
 	// Создаем комментарий
 	comment := model.Comment{
-
 		PostID:    postID,
 		SessionID: sessionID,
 		Text:      text,
@@ -120,8 +120,8 @@ func (h *CommentHandler) AddComment(w http.ResponseWriter, r *http.Request) {
 		"message":    "Comment added successfully",
 	})
 }
-func (h *CommentHandler) ListComments(w http.ResponseWriter, r *http.Request) {
 
+func (h *CommentHandler) ListComments(w http.ResponseWriter, r *http.Request) {
 	// Проверяем что postID валидный UUID
 
 	comments, err := h.service.ListComment(r.Context(), r.PathValue("id"))
@@ -135,7 +135,6 @@ func (h *CommentHandler) ListComments(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *CommentHandler) RemoveComment(w http.ResponseWriter, r *http.Request) {
-
 	if err := h.service.RemoveComment(r.Context(), r.PathValue("id")); err != nil {
 		http.Error(w, `{"error": "`+err.Error()+`"}`, http.StatusInternalServerError)
 		return

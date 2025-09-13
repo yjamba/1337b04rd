@@ -1,11 +1,12 @@
 package handler
 
 import (
-	"1337B04RD/internal/adapters/outbound/rickandmorty"
-	"1337B04RD/internal/domain/model"
 	"encoding/json"
 	"net/http"
 	"strconv"
+
+	"1337B04RD/internal/adapters/outbound/rickandmorty"
+	"1337B04RD/internal/domain/model"
 )
 
 type AvatarHandler struct {

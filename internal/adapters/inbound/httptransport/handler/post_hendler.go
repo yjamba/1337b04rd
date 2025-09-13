@@ -1,15 +1,16 @@
 package handler
 
 import (
+	"encoding/json"
+	"fmt"
+	"net/http"
+	"time"
+
 	"1337B04RD/internal/adapters/outbound/rickandmorty"
 	"1337B04RD/internal/domain/model"
 	"1337B04RD/internal/ports/inbound"
 	"1337B04RD/pkg/logger"
 	"1337B04RD/templates"
-	"encoding/json"
-	"fmt"
-	"net/http"
-	"time"
 )
 
 type PostHandler struct {
@@ -28,8 +29,7 @@ func NewPostHandler(service inbound.PostService, svcSession inbound.SessionServi
 
 func (p *PostHandler) ServeArchivePostHTML(w http.ResponseWriter, r *http.Request) {
 	fmt.Println("servearchive handler called")
-	 // или r.PathValue("id") если есть роутер с методом PathValue
-	
+	// или r.PathValue("id") если есть роутер с методом PathValue
 
 	// Получаем пост
 	post, err := p.service.GetByID(r.Context(), r.PathValue("id"))
@@ -221,7 +221,6 @@ func (p *PostHandler) GetPost(w http.ResponseWriter, r *http.Request) {
 
 // DeletePost удаляет пост
 func (p *PostHandler) DeletePost(w http.ResponseWriter, r *http.Request) {
-
 	// Проверяем права доступа через сессию
 	cookie, err := r.Cookie("session_id")
 	if err != nil {

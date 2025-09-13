@@ -1,11 +1,12 @@
 package handler
 
 import (
-	"1337B04RD/internal/ports/inbound"
-	"1337B04RD/pkg/logger"
 	"encoding/json"
 	"net/http"
 	"time"
+
+	"1337B04RD/internal/ports/inbound"
+	"1337B04RD/pkg/logger"
 )
 
 type SessionHandler struct {
@@ -62,7 +63,6 @@ func (h *SessionHandler) GetSession(w http.ResponseWriter, r *http.Request) {
 
 // Обновление username
 func (h *SessionHandler) UpdateUsername(w http.ResponseWriter, r *http.Request) {
-
 	var req struct {
 		Username string `json:"username"`
 	}
@@ -88,7 +88,6 @@ func (h *SessionHandler) UpdateUsername(w http.ResponseWriter, r *http.Request) 
 
 // Удаление сессии
 func (h *SessionHandler) DeleteSession(w http.ResponseWriter, r *http.Request) {
-
 	if err := h.service.DeleteSession(r.Context(), r.PathValue("id")); err != nil {
 		http.Error(w, "failed to delete session: "+err.Error(), http.StatusInternalServerError)
 		return

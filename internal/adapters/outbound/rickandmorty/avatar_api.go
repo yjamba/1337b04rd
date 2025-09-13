@@ -1,12 +1,13 @@
 package rickandmorty
 
 import (
-	"1337B04RD/internal/ports/outbound"
 	"encoding/json"
 	"fmt"
 	"math/rand"
 	"net/http"
 	"time"
+
+	"1337B04RD/internal/ports/outbound"
 )
 
 type RickMorty struct {

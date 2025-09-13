@@ -1,13 +1,14 @@
 package domain
 
 import (
+	"context"
+	"fmt"
+	"time"
+
 	"1337B04RD/internal/domain/model"
 	"1337B04RD/internal/ports/inbound"
 	"1337B04RD/internal/ports/outbound"
 	"1337B04RD/pkg/logger"
-	"context"
-	"fmt"
-	"time"
 )
 
 type sessionService struct {

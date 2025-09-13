@@ -2,10 +2,11 @@
 package middleware
 
 import (
-	"1337B04RD/internal/domain/model"
 	"context"
 	"net/http"
 	"time"
+
+	"1337B04RD/internal/domain/model"
 )
 
 type SessionService interface {
